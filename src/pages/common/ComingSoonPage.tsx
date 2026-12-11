@@ -9,17 +9,14 @@ import {
   MessageSquare,
   QrCode,
   UserCog,
-  Wallet,
 } from 'lucide-react';
 import { CSP_DATA } from '@/data/cspData';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/primitives';
 
 const MODULE_ICONS: Record<string, typeof MessageSquare> = {
   messaging: MessageSquare,
-  'student-space': GraduationCap,
   badges: Award,
   'early-detection': AlertTriangle,
-  accounting: Wallet,
   'qr-bulletin': QrCode,
   'stats-dashboard': BarChart3,
   'secretariat-role': UserCog,

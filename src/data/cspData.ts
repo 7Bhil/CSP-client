@@ -194,11 +194,6 @@ export const CSP_DATA = {
       description: 'Échanges directs et encadrés entre les familles et l’équipe pédagogique.',
     },
     {
-      id: 'student-space',
-      title: 'Espace élève',
-      description: 'Accès dédié permettant aux élèves de suivre leurs propres résultats et objectifs.',
-    },
-    {
       id: 'badges',
       title: 'Badges et récompenses',
       description: 'Valorisation de l’assiduité, des progrès et du tableau d’honneur.',
@@ -207,11 +202,6 @@ export const CSP_DATA = {
       id: 'early-detection',
       title: 'Détection précoce des difficultés',
       description: 'Repérage automatique des baisses de moyenne pour accompagner l’élève plus tôt.',
-    },
-    {
-      id: 'accounting',
-      title: 'Espace comptabilité (suivi & rappels)',
-      description: 'Suivi clair des échéances de scolarité et rappels aux parents, sans paiement en ligne.',
     },
     {
       id: 'qr-bulletin',

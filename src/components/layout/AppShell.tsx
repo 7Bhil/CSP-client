@@ -28,6 +28,7 @@ import type { Role } from '@/api/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Badge, Button } from '@/components/ui/primitives';
+import { CSP_EASE } from '@/components/ui/motion';
 
 interface NavItem {
   to: string;
@@ -41,9 +42,9 @@ const navByRole: Record<Role, NavItem[]> = {
     { to: '/parent', label: 'Accueil', icon: Home, end: true },
     { to: '/parent/notes', label: 'Notes', icon: BookOpen },
     { to: '/parent/bulletins', label: 'Bulletins', icon: FileText },
-    { to: '/parent/absences', label: 'Absences', icon: Clock },
+    { to: '/parent/absences', label: 'Absences & retards', icon: Clock },
     { to: '/parent/annonces', label: 'Annonces', icon: Megaphone },
-    { to: '/bientot-disponible', label: 'Bientôt', icon: Sparkles },
+    { to: '/bientot-disponible', label: 'Bientôt disponible', icon: Sparkles },
   ],
   teacher: [
     { to: '/enseignant', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
@@ -90,17 +91,112 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const navItems = navByRole[user.role];
   const isParent = user.role === 'parent';
+  const currentNavItem = navItems.find((item) =>
+    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
+  );
 
   const handleLogout = async () => {
     await logout();
     navigate('/connexion');
   };
 
+  const userInitials = `${user.first_name[0] ?? ''}${user.last_name[0] ?? ''}`;
+
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      {/* En-tête principal */}
-      <header className="no-print sticky top-0 z-30 border-b border-border bg-card">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen w-full flex bg-background">
+      {/* Sidebar Desktop collée au bord gauche, pleine hauteur */}
+      <aside className="no-print hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col sticky top-0 h-screen border-r border-border bg-card">
+        {/* Identité établissement en haut de sidebar */}
+        <div className="flex h-16 items-center gap-3 border-b border-border px-4">
+          <Link to={navItems[0]?.to ?? '/'} className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/logo-college.jpg"
+              alt="Logo Complexe Scolaire Protestant"
+              className="h-9 w-9 shrink-0 rounded-lg border border-border bg-card object-contain p-0.5"
+            />
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-semibold text-foreground leading-tight">
+                Complexe Scolaire Protestant
+              </p>
+              <p className="text-[11px] font-medium text-primary">{roleLabels[user.role]}</p>
+            </div>
+          </Link>
+        </div>
+
+        {/* Liens de navigation */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Navigation principale">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.end
+              ? location.pathname === item.to
+              : location.pathname.startsWith(item.to);
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={cn(
+                  'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-primary-soft text-primary font-semibold'
+                    : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
+                )}
+              >
+                {isActive ? (
+                  <motion.span
+                    layoutId="desktop-sidebar-indicator"
+                    transition={{ duration: 0.22, ease: CSP_EASE }}
+                    className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary"
+                  />
+                ) : null}
+                <Icon className="h-4 w-4 shrink-0" strokeWidth={isActive ? 2 : 1.6} />
+                <span className="truncate">{item.label}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        {/* Pied de sidebar : utilisateur, page publique, déconnexion */}
+        <div className="border-t border-border p-3 space-y-2">
+          <Link
+            to="/profil"
+            className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-secondary/70"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft font-mono text-xs font-semibold text-primary">
+              {userInitials}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-foreground">
+                {user.first_name} {user.last_name}
+              </p>
+              <p className="truncate font-mono text-[11px] text-muted-foreground">{user.login}</p>
+            </div>
+          </Link>
+
+          <div className="flex items-center justify-between gap-1 pt-1">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
+            >
+              <School className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Site public
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-destructive-soft hover:text-destructive transition-colors"
+            >
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Quitter
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Colonne principale fluide à droite */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Topbar plein bord */}
+        <header className="no-print sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             {!isParent ? (
               <button
@@ -112,86 +208,63 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
             ) : null}
-            <Link to={navItems[0]?.to ?? '/'} className="flex items-center gap-2.5 min-w-0">
+
+            {/* Logo visible sur mobile uniquement (sur desktop il est dans la sidebar) */}
+            <Link to={navItems[0]?.to ?? '/'} className="flex items-center gap-2.5 min-w-0 lg:hidden">
               <img
                 src="/logo-college.jpg"
                 alt="Logo Complexe Scolaire Protestant"
-                className="h-10 w-10 rounded-lg border border-border object-contain bg-card p-0.5"
+                className="h-9 w-9 rounded-lg border border-border bg-card object-contain p-0.5"
               />
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-foreground">Complexe Scolaire Protestant</p>
-                <p className="text-xs font-medium text-accent">{roleLabels[user.role]}</p>
+                <p className="truncate font-display text-sm font-semibold text-foreground">
+                  Complexe Scolaire Protestant
+                </p>
+                <p className="text-[11px] font-medium text-primary">{roleLabels[user.role]}</p>
               </div>
             </Link>
+
+            {/* Contexte de page sur desktop */}
+            <div className="hidden lg:flex items-center gap-2 text-sm">
+              <span className="text-muted-foreground">{roleLabels[user.role]}</span>
+              <span className="text-border">/</span>
+              <span className="font-semibold text-foreground">
+                {currentNavItem?.label ?? 'Mon espace'}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2">
             <Link
               to="/notifications"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-secondary"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-secondary transition-colors"
               aria-label="Notifications"
             >
-              <Bell className="h-5 w-5" />
+              <Bell className="h-4 w-4" strokeWidth={1.75} />
               {unread && unread.count > 0 ? (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-foreground">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 font-mono text-[11px] font-bold text-accent-foreground">
                   {unread.count > 9 ? '9+' : unread.count}
                 </span>
               ) : null}
             </Link>
             <Link
               to="/profil"
-              className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 h-10 text-sm font-medium text-foreground hover:bg-secondary"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-secondary transition-colors"
             >
-              <UserIcon className="h-4 w-4 text-primary" />
-              <span className="max-w-[140px] truncate">
-                {user.first_name} {user.last_name}
-              </span>
+              <UserIcon className="h-4 w-4 text-primary" strokeWidth={1.75} />
+              <span className="hidden sm:inline max-w-[140px] truncate">{user.first_name}</span>
             </Link>
-            <Button variant="ghost" size="sm" onClick={handleLogout} aria-label="Déconnexion">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="lg:hidden"
+              aria-label="Déconnexion"
+            >
               <LogOut className="h-4 w-4" />
-              <span className="hidden md:inline">Déconnexion</span>
             </Button>
           </div>
-        </div>
-      </header>
-
-      <div className="mx-auto flex w-full max-w-7xl flex-1">
-        {/* Barre latérale Desktop (Admin & Enseignant, et Parent sur grand écran) */}
-        <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col border-r border-border bg-card px-3 py-5">
-          <nav className="space-y-1" aria-label="Navigation principale">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-primary-soft text-primary font-semibold'
-                        : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-                    )
-                  }
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </nav>
-
-          <div className="mt-auto pt-6 border-t border-border">
-            <Link
-              to="/"
-              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-            >
-              <School className="h-4 w-4" />
-              Page publique du collège
-            </Link>
-          </div>
-        </aside>
+        </header>
 
         {/* Tiroir mobile pour Admin & Enseignant */}
         {!isParent && mobileMenuOpen ? (
@@ -237,7 +310,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {/* Contenu principal */}
-        <main className={cn('flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8', isParent && 'pb-24 lg:pb-8')}>
+        <main className={cn('flex-1 w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8', isParent && 'pb-24 lg:pb-10')}>
           {children}
         </main>
       </div>
@@ -267,12 +340,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {isActive ? (
                     <motion.span
                       layoutId="parent-bottom-nav-indicator"
-                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.25, ease: CSP_EASE }}
                       className="absolute top-0 left-3 right-3 h-0.5 rounded-full bg-primary"
                     />
                   ) : null}
                   <Icon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.6} />
-                  <span>{item.label}</span>
+                  <span className="truncate max-w-[68px]">{item.label.split(' ')[0]}</span>
                 </NavLink>
               );
             })}

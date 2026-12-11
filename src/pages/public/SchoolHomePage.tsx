@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
+  Award,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -11,15 +12,19 @@ import {
   Mail,
   MapPin,
   Phone,
+  ShieldCheck,
   Smartphone,
 } from 'lucide-react';
 import { api } from '@/api/services';
 import { CSP_DATA } from '@/data/cspData';
 import { getHomeRouteForRole, useAuth } from '@/contexts/AuthContext';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/primitives';
 import {
   CSP_EASE,
+  CountUpValue,
   FadeInUp,
+  MaskReveal,
   RevealFrame,
   ScrollProgressBar,
   StaggerContainer,
@@ -29,9 +34,34 @@ import { ErrorState, LoadingCards } from '@/components/ui/states';
 
 const HIGHLIGHT_ICONS = [CheckCircle2, FileText, Smartphone];
 
+function getCycleInfo(levelName: string): { cycle: string; exam: string } {
+  if (['6ème', '5ème', '4ème', '3ème'].includes(levelName)) {
+    return {
+      cycle: 'Premier cycle · Collège',
+      exam: levelName === '3ème' ? 'Classe d’examen · Préparation BEPC' : 'Socle fondamental et méthodologie',
+    };
+  }
+  return {
+    cycle: 'Second cycle · Lycée',
+    exam:
+      levelName === 'Terminale'
+        ? 'Classe d’examen · Préparation Baccalauréat (séries A, B, C, D)'
+        : 'Approfondissement et orientation par série',
+  };
+}
+
 export function SchoolHomePage() {
   const { user } = useAuth();
   const [previewIdx, setPreviewIdx] = useState(0);
+  const [activeLevelIdx, setActiveLevelIdx] = useState(6);
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroSectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroImageScale = useTransform(heroScroll, [0, 1], [1, 1.08]);
+  const heroImageY = useTransform(heroScroll, [0, 1], [0, -28]);
 
   const { data: school, isLoading, isError, refetch } = useQuery({
     queryKey: ['public-school'],
@@ -46,6 +76,9 @@ export function SchoolHomePage() {
   const logoImage = school?.logo_url ?? CSP_DATA.school.logo_url ?? '/logo-college.jpg';
   const previewStudent =
     CSP_DATA.landingPreviewStudents[previewIdx] ?? CSP_DATA.landingPreviewStudents[0]!;
+  const levels = school?.levels ?? CSP_DATA.school.levels ?? [];
+  const selectedLevel = levels[activeLevelIdx] ?? levels[0] ?? '6ème';
+  const cycleInfo = getCycleInfo(selectedLevel);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -70,8 +103,11 @@ export function SchoolHomePage() {
             <a href="#portail" className="hover:text-foreground transition-colors">
               Le portail
             </a>
+            <a href="#parcours" className="hover:text-foreground transition-colors">
+              Première connexion
+            </a>
             <a href="#etablissement" className="hover:text-foreground transition-colors">
-              L’établissement
+              6ème – Terminale
             </a>
             <a href="#contact" className="hover:text-foreground transition-colors">
               Contact
@@ -82,10 +118,12 @@ export function SchoolHomePage() {
           </nav>
 
           <Link to={ctaTarget}>
-            <Button variant="primary" size="md">
-              {ctaLabel}
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-            </Button>
+            <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }}>
+              <Button variant="primary" size="md">
+                {ctaLabel}
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+              </Button>
+            </motion.div>
           </Link>
         </div>
       </header>
@@ -104,98 +142,138 @@ export function SchoolHomePage() {
           </div>
         ) : (
           <>
-            {/* SECTION 1 — Héro éditorial plein écran avec photo des élèves */}
-            <section className="min-h-[calc(100svh-4rem)] flex items-center">
-              <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+            {/* SECTION 1 — Héro éditorial plein écran avec motion chorégraphié */}
+            <section
+              ref={heroSectionRef}
+              className="min-h-[calc(100svh-4rem)] flex items-center overflow-x-clip"
+            >
+              <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
                 <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
-                  <StaggerContainer className="lg:col-span-5 space-y-6" stagger={0.08}>
-                    <StaggerItem>
-                      <div className="flex items-center gap-3 text-sm font-medium text-primary">
-                        <motion.span
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: 1 }}
-                          transition={{ duration: 0.6, ease: CSP_EASE }}
-                          className="h-px w-8 origin-left bg-primary"
-                          aria-hidden="true"
-                        />
-                        <span>Enseignement secondaire · de la 6ème en Terminale</span>
-                      </div>
-                    </StaggerItem>
+                  <div className="lg:col-span-5 space-y-6">
+                    <motion.div
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.55, ease: CSP_EASE }}
+                      className="flex items-center gap-3 text-sm font-medium text-primary"
+                    >
+                      <motion.span
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.65, ease: CSP_EASE }}
+                        className="h-px w-8 origin-left bg-primary"
+                        aria-hidden="true"
+                      />
+                      <span>Enseignement secondaire · de la 6ème en Terminale</span>
+                    </motion.div>
 
-                    <StaggerItem>
-                      <h1 className="font-display text-4xl font-semibold leading-[1.12] tracking-tight text-foreground sm:text-5xl">
+                    <MaskReveal delay={0.08}>
+                      <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-5xl">
                         {school.name}
                       </h1>
-                    </StaggerItem>
+                    </MaskReveal>
 
                     {school.slogan ? (
-                      <StaggerItem>
-                        <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
-                          {school.slogan}
-                        </p>
-                      </StaggerItem>
+                      <motion.p
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, delay: 0.18, ease: CSP_EASE }}
+                        className="text-base leading-relaxed text-muted-foreground sm:text-lg"
+                      >
+                        {school.slogan}
+                      </motion.p>
                     ) : null}
 
-                    <StaggerItem>
-                      <div className="flex flex-wrap items-center gap-4 pt-1">
-                        <Link to={ctaTarget}>
+                    <motion.div
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.6, delay: 0.28, ease: CSP_EASE }}
+                      className="flex flex-wrap items-center gap-4 pt-1"
+                    >
+                      <Link to={ctaTarget}>
+                        <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
                           <Button variant="primary" size="lg">
                             {user ? 'Accéder à mon espace' : 'Accéder au portail des notes'}
                             <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                           </Button>
-                        </Link>
-                        <a
-                          href="#localisation"
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent/80 underline underline-offset-4 transition-colors"
-                        >
-                          <MapPin className="h-4 w-4" strokeWidth={1.75} />
-                          Nous localiser
-                        </a>
-                      </div>
-                    </StaggerItem>
+                        </motion.div>
+                      </Link>
+                      <a
+                        href="#localisation"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent/80 underline underline-offset-4 transition-colors"
+                      >
+                        <MapPin className="h-4 w-4" strokeWidth={1.75} />
+                        Nous localiser
+                      </a>
+                    </motion.div>
 
+                    {/* Chiffres clés avec compteur animé */}
                     {school.key_figures.length > 0 ? (
-                      <StaggerItem>
-                        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6 sm:grid-cols-4 lg:grid-cols-2">
-                          {school.key_figures.map((fig, idx) => (
-                            <div key={idx}>
-                              <dt className="text-xs text-muted-foreground">{fig.label}</dt>
-                              <dd className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-foreground">
-                                {fig.value}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </StaggerItem>
+                      <motion.dl
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.65, delay: 0.38, ease: CSP_EASE }}
+                        className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6 sm:grid-cols-4 lg:grid-cols-2"
+                      >
+                        {school.key_figures.map((fig, idx) => (
+                          <div key={idx}>
+                            <dt className="text-xs text-muted-foreground">{fig.label}</dt>
+                            <dd className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-foreground">
+                              <CountUpValue value={fig.value} />
+                            </dd>
+                          </div>
+                        ))}
+                      </motion.dl>
                     ) : null}
-                  </StaggerContainer>
+                  </div>
 
-                  <RevealFrame className="lg:col-span-7" delay={0.14}>
-                    <figure className="group overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+                  {/* Photo des élèves avec profondeur liée au scroll + carte institutionnelle */}
+                  <div className="lg:col-span-7 relative">
+                    <motion.figure
+                      initial={{ opacity: 0, scale: 0.96, y: 20 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      transition={{ duration: 0.85, delay: 0.14, ease: CSP_EASE }}
+                      className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
+                    >
                       <div className="overflow-hidden">
                         <motion.img
                           src={heroImage}
                           alt={CSP_DATA.heroCaption}
                           fetchPriority="high"
-                          initial={{ scale: 1.04 }}
-                          animate={{ scale: 1 }}
-                          transition={{ duration: 0.9, ease: CSP_EASE }}
-                          className="aspect-[16/10] w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                          style={{ scale: heroImageScale, y: heroImageY }}
+                          className="aspect-[16/10] w-full object-cover object-center will-change-transform"
                         />
                       </div>
                       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-4 py-3 text-xs text-muted-foreground">
                         <span>{CSP_DATA.heroCaption}</span>
-                        <span className="font-mono text-primary">
+                        <span className="font-mono font-medium text-primary">
                           Année {CSP_DATA.activeYearLabel}
                         </span>
                       </figcaption>
-                    </figure>
-                  </RevealFrame>
+                    </motion.figure>
+
+                    {/* Repère flottant discret ancré sur le bord */}
+                    <motion.div
+                      initial={{ opacity: 0, y: 18, x: -10 }}
+                      animate={{ opacity: 1, y: 0, x: 0 }}
+                      transition={{ duration: 0.65, delay: 0.5, ease: CSP_EASE }}
+                      className="mt-3 flex items-center gap-3 rounded-xl border border-border bg-card/95 px-4 py-3 shadow-sm backdrop-blur-sm sm:absolute sm:-bottom-5 sm:left-5 sm:mt-0"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                        <Award className="h-5 w-5" strokeWidth={1.7} />
+                      </span>
+                      <div className="text-xs">
+                        <p className="font-semibold text-foreground">Notes vérifiées & bulletins A4</p>
+                        <p className="text-muted-foreground">
+                          Accès sécurisé Parents · Enseignants · Direction
+                        </p>
+                      </div>
+                    </motion.div>
+                  </div>
                 </div>
               </div>
             </section>
 
-            {/* SECTION 2 — Portail & aperçu interactif animé */}
+            {/* SECTION 2 — Portail & aperçu mobile interactif animé */}
             <section
               id="portail"
               className="scroll-mt-16 min-h-[calc(100svh-4rem)] flex items-center border-y border-border bg-card py-16 lg:py-20"
@@ -203,22 +281,32 @@ export function SchoolHomePage() {
               <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
                   <div className="lg:col-span-6 space-y-8">
-                    <FadeInUp className="space-y-3">
-                      <p className="text-sm font-medium text-accent">Suivi scolaire transparent</p>
-                      <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                        Les notes confirmées et bulletins, accessibles depuis votre téléphone
-                      </h2>
-                      <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                        Chaque évaluation suit un circuit de validation rigoureux : saisie par l’enseignant, vérification par la direction, puis mise à disposition immédiate des familles.
-                      </p>
-                    </FadeInUp>
+                    <div className="space-y-3">
+                      <FadeInUp>
+                        <p className="text-sm font-medium text-accent">Suivi scolaire transparent</p>
+                      </FadeInUp>
+                      <MaskReveal delay={0.05}>
+                        <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                          Les notes confirmées et bulletins, accessibles depuis votre téléphone
+                        </h2>
+                      </MaskReveal>
+                      <FadeInUp delay={0.12}>
+                        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                          Chaque évaluation suit un circuit de validation rigoureux : saisie par l’enseignant, vérification par la direction, puis mise à disposition immédiate des familles.
+                        </p>
+                      </FadeInUp>
+                    </div>
 
-                    <StaggerContainer className="space-y-6" stagger={0.1}>
+                    <StaggerContainer className="space-y-4" stagger={0.1}>
                       {school.highlights.map((item, idx) => {
                         const Icon = HIGHLIGHT_ICONS[idx % HIGHLIGHT_ICONS.length]!;
                         return (
                           <StaggerItem key={idx}>
-                            <div className="flex gap-4">
+                            <motion.div
+                              whileHover={{ x: 4 }}
+                              transition={{ duration: 0.2, ease: CSP_EASE }}
+                              className="flex gap-4 rounded-xl border border-transparent p-3 -mx-3 transition-colors hover:border-border hover:bg-background/70"
+                            >
                               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
                                 <Icon className="h-5 w-5" strokeWidth={1.6} />
                               </div>
@@ -230,15 +318,15 @@ export function SchoolHomePage() {
                                   {item.text}
                                 </p>
                               </div>
-                            </div>
+                            </motion.div>
                           </StaggerItem>
                         );
                       })}
                     </StaggerContainer>
                   </div>
 
-                  {/* Aperçu mobile interactif animé (données issues de CSP_DATA) */}
-                  <RevealFrame className="lg:col-span-6 flex justify-center lg:justify-end" delay={0.15}>
+                  {/* Aperçu mobile interactif animé */}
+                  <RevealFrame className="lg:col-span-6 flex justify-center lg:justify-end" delay={0.14}>
                     <div className="w-full max-w-md rounded-2xl border border-border bg-background p-5 shadow-sm">
                       {/* Sélecteur fratrie animé */}
                       <div className="mb-4 flex gap-2 rounded-xl border border-border bg-card p-1">
@@ -254,12 +342,17 @@ export function SchoolHomePage() {
                               {active ? (
                                 <motion.span
                                   layoutId="preview-student-pill"
-                                  transition={{ duration: 0.3, ease: CSP_EASE }}
-                                  className="absolute inset-0 rounded-lg bg-primary"
+                                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                                  className="absolute inset-0 rounded-lg bg-primary shadow-sm"
                                 />
                               ) : null}
                               <span
-                                className={`relative z-10 ${active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                                className={cn(
+                                  'relative z-10',
+                                  active
+                                    ? 'text-primary-foreground'
+                                    : 'text-muted-foreground hover:text-foreground',
+                                )}
                               >
                                 {st.name.split(' ')[0]} · {st.classroom}
                               </span>
@@ -271,7 +364,7 @@ export function SchoolHomePage() {
                       <AnimatePresence mode="wait">
                         <motion.div
                           key={previewStudent.id}
-                          initial={{ opacity: 0, y: 10 }}
+                          initial={{ opacity: 0, y: 12 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
                           transition={{ duration: 0.28, ease: CSP_EASE }}
@@ -312,7 +405,7 @@ export function SchoolHomePage() {
                           </div>
 
                           <div className="mt-4 divide-y divide-border rounded-xl border border-border bg-card">
-                            {previewStudent.grades.map((g) => (
+                            {previewStudent.grades.map((g, idx) => (
                               <div key={g.subject} className="px-4 py-3 space-y-1.5">
                                 <div className="flex items-center justify-between text-sm">
                                   <div>
@@ -329,7 +422,11 @@ export function SchoolHomePage() {
                                   <motion.div
                                     initial={{ width: 0 }}
                                     animate={{ width: `${(g.numeric / 20) * 100}%` }}
-                                    transition={{ duration: 0.55, ease: CSP_EASE }}
+                                    transition={{
+                                      duration: 0.6,
+                                      delay: idx * 0.08,
+                                      ease: CSP_EASE,
+                                    }}
                                     className="h-full rounded-full bg-primary"
                                   />
                                 </div>
@@ -340,8 +437,11 @@ export function SchoolHomePage() {
                       </AnimatePresence>
 
                       <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Aperçu de l’espace parent (fratries incluses)</span>
-                        <span className="font-medium text-primary">Bulletin A4 prêt</span>
+                        <span className="inline-flex items-center gap-1.5 text-primary font-medium">
+                          <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Validé par la Direction
+                        </span>
+                        <span>Bulletin A4 prêt</span>
                       </div>
                     </div>
                   </RevealFrame>
@@ -349,70 +449,143 @@ export function SchoolHomePage() {
               </div>
             </section>
 
-            {/* SECTION 3 — Comment démarrer (plein écran) */}
-            <section className="min-h-[calc(100svh-4rem)] flex items-center bg-background py-16">
+            {/* SECTION 3 — Comment démarrer avec ligne de progression animée */}
+            <section
+              id="parcours"
+              className="scroll-mt-16 min-h-[calc(100svh-4rem)] flex items-center bg-background py-16"
+            >
               <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-                <FadeInUp className="max-w-2xl space-y-2 mb-12">
-                  <p className="text-sm font-medium text-primary">Première connexion</p>
-                  <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                    Comment accéder au suivi de votre enfant
-                  </h2>
-                </FadeInUp>
+                <div className="max-w-2xl space-y-2 mb-12">
+                  <FadeInUp>
+                    <p className="text-sm font-medium text-primary">Première connexion</p>
+                  </FadeInUp>
+                  <MaskReveal delay={0.06}>
+                    <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                      Comment accéder au suivi de votre enfant
+                    </h2>
+                  </MaskReveal>
+                </div>
 
-                <StaggerContainer className="grid gap-8 md:grid-cols-3" stagger={0.12}>
-                  {CSP_DATA.portalSteps.map((item) => (
-                    <StaggerItem key={item.step}>
-                      <div className="border-t-2 border-border pt-6 space-y-3 transition-colors hover:border-primary">
-                        <span className="font-mono text-xs font-semibold text-accent">
-                          {item.step}
-                        </span>
-                        <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
-                        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                          {item.text}
-                        </p>
-                      </div>
-                    </StaggerItem>
-                  ))}
-                </StaggerContainer>
+                <div className="relative">
+                  {/* Ligne horizontale animée au scroll (desktop) */}
+                  <motion.div
+                    initial={{ scaleX: 0 }}
+                    whileInView={{ scaleX: 1 }}
+                    viewport={{ once: true, amount: 0.35 }}
+                    transition={{ duration: 0.9, ease: CSP_EASE }}
+                    className="hidden md:block absolute top-5 left-0 right-0 h-0.5 origin-left bg-border"
+                    aria-hidden="true"
+                  />
+
+                  <StaggerContainer className="grid gap-8 md:grid-cols-3" stagger={0.14}>
+                    {CSP_DATA.portalSteps.map((item) => (
+                      <StaggerItem key={item.step}>
+                        <motion.div
+                          whileHover={{ y: -4 }}
+                          transition={{ duration: 0.22, ease: CSP_EASE }}
+                          className="relative space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
+                        >
+                          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground font-mono text-sm font-semibold">
+                            {item.step}
+                          </div>
+                          <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
+                          <p className="text-sm leading-relaxed text-muted-foreground">
+                            {item.text}
+                          </p>
+                        </motion.div>
+                      </StaggerItem>
+                    ))}
+                  </StaggerContainer>
+                </div>
               </div>
             </section>
 
-            {/* SECTION 4 — Présentation de l'établissement (6ème en Terminale, plein écran) */}
+            {/* SECTION 4 — Parcours interactif 6ème -> Terminale */}
             <section
               id="etablissement"
               className="scroll-mt-16 min-h-[calc(100svh-4rem)] flex items-center border-t border-border bg-card py-16"
             >
-              <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8">
-                <FadeInUp className="lg:col-span-5 space-y-4">
-                  <p className="text-sm font-medium text-accent">À propos du collège et lycée</p>
-                  <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                    Un parcours complet de la 6ème en Terminale
-                  </h2>
-                  {school.levels?.length ? (
-                    <StaggerContainer className="flex flex-wrap gap-2.5 pt-2" stagger={0.05}>
-                      {school.levels.map((lvl) => (
-                        <StaggerItem key={lvl}>
-                          <span className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground">
-                            <span
-                              className="h-2 w-2 rounded-full bg-primary"
-                              aria-hidden="true"
-                            />
-                            {lvl}
-                          </span>
-                        </StaggerItem>
-                      ))}
-                    </StaggerContainer>
-                  ) : null}
-                </FadeInUp>
+              <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
+                <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+                  <div className="lg:col-span-5 space-y-4">
+                    <FadeInUp>
+                      <p className="text-sm font-medium text-accent">À propos du collège et lycée</p>
+                    </FadeInUp>
+                    <MaskReveal delay={0.05}>
+                      <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                        Un parcours complet de la 6ème en Terminale
+                      </h2>
+                    </MaskReveal>
+                  </div>
 
-                <FadeInUp
-                  delay={0.12}
-                  className="lg:col-span-7 space-y-4 text-base leading-relaxed text-muted-foreground max-w-2xl"
-                >
-                  {school.about.map((paragraph, idx) => (
-                    <p key={idx}>{paragraph}</p>
-                  ))}
-                </FadeInUp>
+                  <FadeInUp
+                    delay={0.12}
+                    className="lg:col-span-7 space-y-4 text-base leading-relaxed text-muted-foreground max-w-2xl"
+                  >
+                    {school.about.map((paragraph, idx) => (
+                      <p key={idx}>{paragraph}</p>
+                    ))}
+                  </FadeInUp>
+                </div>
+
+                {/* Frise interactive des 7 niveaux */}
+                {levels.length > 0 ? (
+                  <FadeInUp delay={0.15} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7 rounded-2xl border border-border bg-background p-2">
+                      {levels.map((lvl, idx) => {
+                        const isSelected = idx === activeLevelIdx;
+                        return (
+                          <button
+                            key={lvl}
+                            type="button"
+                            onClick={() => setActiveLevelIdx(idx)}
+                            onMouseEnter={() => setActiveLevelIdx(idx)}
+                            className="relative rounded-xl px-3 py-3 text-center text-sm font-semibold transition-colors"
+                          >
+                            {isSelected ? (
+                              <motion.span
+                                layoutId="landing-level-pill"
+                                transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                                className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+                              />
+                            ) : null}
+                            <span
+                              className={cn(
+                                'relative z-10',
+                                isSelected
+                                  ? 'text-primary-foreground'
+                                  : 'text-foreground hover:text-primary',
+                              )}
+                            >
+                              {lvl}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={selectedLevel}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.22, ease: CSP_EASE }}
+                        className="flex flex-col gap-1 rounded-xl border border-border bg-background px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div>
+                          <p className="text-xs font-semibold text-accent">{cycleInfo.cycle}</p>
+                          <p className="text-sm font-medium text-foreground">
+                            Classe de {selectedLevel} — {cycleInfo.exam}
+                          </p>
+                        </div>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          Suivi des notes & bulletins A4 inclus
+                        </span>
+                      </motion.div>
+                    </AnimatePresence>
+                  </FadeInUp>
+                ) : null}
               </div>
             </section>
 
@@ -423,20 +596,30 @@ export function SchoolHomePage() {
             >
               <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-                  <FadeInUp className="lg:col-span-4 space-y-3">
-                    <p className="text-sm font-medium text-primary">Secrétariat et direction</p>
-                    <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                      Nous contacter
-                    </h2>
-                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                      Besoin d’un accès parent, d’une réinitialisation de mot de passe ou d’un renseignement d’inscription ?
-                    </p>
-                  </FadeInUp>
+                  <div className="lg:col-span-4 space-y-3">
+                    <FadeInUp>
+                      <p className="text-sm font-medium text-primary">Secrétariat et direction</p>
+                    </FadeInUp>
+                    <MaskReveal delay={0.05}>
+                      <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                        Nous contacter
+                      </h2>
+                    </MaskReveal>
+                    <FadeInUp delay={0.12}>
+                      <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                        Besoin d’un accès parent, d’une réinitialisation de mot de passe ou d’un renseignement d’inscription ?
+                      </p>
+                    </FadeInUp>
+                  </div>
 
-                  <StaggerContainer className="lg:col-span-8 grid gap-6 sm:grid-cols-2" stagger={0.08}>
+                  <StaggerContainer className="lg:col-span-8 grid gap-5 sm:grid-cols-2" stagger={0.08}>
                     {school.contact.phones.length > 0 ? (
                       <StaggerItem>
-                        <div className="h-full rounded-xl border border-border bg-card p-5 space-y-2 transition-colors hover:border-primary/50">
+                        <motion.div
+                          whileHover={{ y: -3 }}
+                          transition={{ duration: 0.2, ease: CSP_EASE }}
+                          className="h-full rounded-2xl border border-border bg-card p-5 space-y-2 shadow-sm transition-colors hover:border-primary/50"
+                        >
                           <div className="flex items-center gap-2 text-primary">
                             <Phone className="h-4 w-4" strokeWidth={1.75} />
                             <span className="text-sm font-semibold text-foreground">
@@ -454,13 +637,17 @@ export function SchoolHomePage() {
                               </a>
                             ))}
                           </div>
-                        </div>
+                        </motion.div>
                       </StaggerItem>
                     ) : null}
 
                     {school.contact.email ? (
                       <StaggerItem>
-                        <div className="h-full rounded-xl border border-border bg-card p-5 space-y-2 transition-colors hover:border-accent/50">
+                        <motion.div
+                          whileHover={{ y: -3 }}
+                          transition={{ duration: 0.2, ease: CSP_EASE }}
+                          className="h-full rounded-2xl border border-border bg-card p-5 space-y-2 shadow-sm transition-colors hover:border-accent/50"
+                        >
                           <div className="flex items-center gap-2 text-accent">
                             <Mail className="h-4 w-4" strokeWidth={1.75} />
                             <span className="text-sm font-semibold text-foreground">Email</span>
@@ -471,25 +658,33 @@ export function SchoolHomePage() {
                           >
                             {school.contact.email}
                           </a>
-                        </div>
+                        </motion.div>
                       </StaggerItem>
                     ) : null}
 
                     {school.contact.address ? (
                       <StaggerItem>
-                        <div className="h-full rounded-xl border border-border bg-card p-5 space-y-2 transition-colors hover:border-primary/50">
+                        <motion.div
+                          whileHover={{ y: -3 }}
+                          transition={{ duration: 0.2, ease: CSP_EASE }}
+                          className="h-full rounded-2xl border border-border bg-card p-5 space-y-2 shadow-sm transition-colors hover:border-primary/50"
+                        >
                           <div className="flex items-center gap-2 text-primary">
                             <MapPin className="h-4 w-4" strokeWidth={1.75} />
                             <span className="text-sm font-semibold text-foreground">Adresse</span>
                           </div>
                           <p className="text-sm text-muted-foreground">{school.contact.address}</p>
-                        </div>
+                        </motion.div>
                       </StaggerItem>
                     ) : null}
 
                     {school.contact.opening_hours ? (
                       <StaggerItem>
-                        <div className="h-full rounded-xl border border-border bg-card p-5 space-y-2 transition-colors hover:border-accent/50">
+                        <motion.div
+                          whileHover={{ y: -3 }}
+                          transition={{ duration: 0.2, ease: CSP_EASE }}
+                          className="h-full rounded-2xl border border-border bg-card p-5 space-y-2 shadow-sm transition-colors hover:border-accent/50"
+                        >
                           <div className="flex items-center gap-2 text-accent">
                             <Clock className="h-4 w-4" strokeWidth={1.75} />
                             <span className="text-sm font-semibold text-foreground">
@@ -499,7 +694,7 @@ export function SchoolHomePage() {
                           <p className="text-sm text-muted-foreground">
                             {school.contact.opening_hours}
                           </p>
-                        </div>
+                        </motion.div>
                       </StaggerItem>
                     ) : null}
                   </StaggerContainer>
@@ -514,7 +709,7 @@ export function SchoolHomePage() {
       <footer id="localisation" className="scroll-mt-16 border-t border-border bg-card">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-5 space-y-4">
+            <FadeInUp className="lg:col-span-5 space-y-4">
               <div className="flex items-center gap-3">
                 <img
                   src={logoImage}
@@ -553,10 +748,10 @@ export function SchoolHomePage() {
                   </Button>
                 </Link>
               </div>
-            </div>
+            </FadeInUp>
 
-            <div className="lg:col-span-7">
-              <div className="overflow-hidden rounded-xl border border-border bg-background shadow-sm">
+            <RevealFrame delay={0.1} className="lg:col-span-7">
+              <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
                 <iframe
                   title="Localisation Google Maps du Complexe Scolaire Protestant"
                   src={CSP_DATA.location.mapsEmbedUrl}
@@ -565,7 +760,7 @@ export function SchoolHomePage() {
                   className="h-56 w-full border-0 sm:h-64"
                 />
               </div>
-            </div>
+            </RevealFrame>
           </div>
 
           <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">

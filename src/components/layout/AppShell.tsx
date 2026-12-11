@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import {
   Bell,
   BookOpen,
@@ -75,6 +76,7 @@ const roleLabels: Record<Role, string> = {
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { data: unread } = useQuery({
@@ -243,25 +245,33 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Barre de navigation basse mobile-first pour les parents */}
       {isParent ? (
         <nav
-          className="no-print fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-card lg:hidden"
+          className="no-print fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-card/95 backdrop-blur-sm lg:hidden"
           aria-label="Navigation mobile parent"
         >
-          <div className="grid grid-cols-5">
+          <div className="mx-auto grid max-w-lg grid-cols-5">
             {navItems.slice(0, 5).map((item) => {
               const Icon = item.icon;
+              const isActive = item.end
+                ? location.pathname === item.to
+                : location.pathname.startsWith(item.to);
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium',
-                      isActive ? 'text-primary font-semibold' : 'text-muted-foreground',
-                    )
-                  }
+                  className={cn(
+                    'relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium transition-colors',
+                    isActive ? 'text-primary font-semibold' : 'text-muted-foreground hover:text-foreground',
+                  )}
                 >
-                  <Icon className="h-5 w-5" />
+                  {isActive ? (
+                    <motion.span
+                      layoutId="parent-bottom-nav-indicator"
+                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute top-0 left-3 right-3 h-0.5 rounded-full bg-primary"
+                    />
+                  ) : null}
+                  <Icon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.6} />
                   <span>{item.label}</span>
                 </NavLink>
               );

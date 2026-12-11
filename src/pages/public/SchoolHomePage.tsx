@@ -54,14 +54,14 @@ export function SchoolHomePage() {
 
       {/* Navigation publique sobre */}
       <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-3 min-w-0">
+        <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0">
             <img
               src={logoImage}
               alt="Logo Complexe Scolaire Protestant"
-              className="h-10 w-10 rounded-lg border border-border/70 bg-card object-contain p-0.5"
+              className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-lg border border-border/70 bg-card object-contain p-0.5"
             />
-            <span className="truncate font-display text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            <span className="truncate font-display text-sm font-semibold tracking-tight text-foreground sm:text-lg">
               {school?.name ?? CSP_DATA.school.name}
             </span>
           </Link>

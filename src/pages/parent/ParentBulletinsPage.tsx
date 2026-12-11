@@ -206,8 +206,39 @@ export function ParentBulletinsPage() {
                 </div>
               </div>
 
-              {/* Tableau des matières */}
-              <div className="overflow-x-auto rounded-xl border border-border">
+              {/* Vue mobile lisible sans défilement horizontal (masquée sur desktop & print) */}
+              <div className="space-y-2.5 sm:hidden print:hidden">
+                {gradesQuery.data.subjects.map((sub) => (
+                  <div
+                    key={sub.subject.id}
+                    className="rounded-xl border border-border bg-background p-3.5 space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">{sub.subject.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Coeff. {sub.coefficient} · {getAppreciation(sub.average)}
+                        </p>
+                      </div>
+                      <p className="font-mono text-lg font-semibold tabular-nums text-primary shrink-0">
+                        {sub.average !== null ? formatGrade(sub.average) : '—'}
+                        <span className="text-xs font-normal text-muted-foreground">/20</span>
+                      </p>
+                    </div>
+                    <p className="font-mono text-xs text-muted-foreground">
+                      Notes :{' '}
+                      {sub.grades.length > 0
+                        ? sub.grades
+                            .map((g) => (g.is_absent ? 'Abs.' : formatGrade(g.value)))
+                            .join(' · ')
+                        : 'Aucune'}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tableau officiel A4 (desktop et impression PDF) */}
+              <div className="hidden sm:block print:block overflow-x-auto rounded-xl border border-border">
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-border bg-secondary/70 text-left text-xs text-muted-foreground">

@@ -127,7 +127,7 @@ export function ParentGradesPage() {
 
         {/* Sélecteur d'enfant si fratrie */}
         {childrenQuery.data.length > 1 ? (
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             {childrenQuery.data.map((c) => {
               const selected = c.student.id === activeChild.student.id;
               return (

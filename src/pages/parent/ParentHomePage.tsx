@@ -103,7 +103,7 @@ export function ParentHomePage() {
 
         {/* Onglets enfants animés */}
         <div
-          className="flex gap-2.5 overflow-x-auto pb-1"
+          className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
           role="tablist"
           aria-label="Sélectionner un enfant"
         >

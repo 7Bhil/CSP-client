@@ -41,6 +41,10 @@
     --warning-soft: 42 92% 92%;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   * {
     @apply border-border;
   }

@@ -103,9 +103,10 @@ export function SchoolHomePage() {
           </div>
         ) : (
           <>
-            {/* Héro éditorial asymétrique avec vraie photo du collège */}
-            <section className="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-6 lg:px-8 lg:pt-14 lg:pb-20">
-              <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+            {/* Héro éditorial plein écran avec vraie photo du collège */}
+            <section className="min-h-[calc(100svh-4.25rem)] flex items-center">
+              <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+                <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
                 <div className="lg:col-span-5 space-y-6">
                   <div className="flex items-center gap-3 text-sm font-medium text-primary">
                     <span className="h-px w-8 bg-primary" aria-hidden="true" />
@@ -171,11 +172,15 @@ export function SchoolHomePage() {
                   </figure>
                 </div>
               </div>
+              </div>
             </section>
 
-            {/* Section Produit : aperçu réel de l'écran parent + engagements */}
-            <section id="portail" className="border-y border-border bg-card py-16 lg:py-20">
-              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            {/* Section Produit plein écran : aperçu réel de l'écran parent + engagements */}
+            <section
+              id="portail"
+              className="scroll-mt-16 min-h-[calc(100svh-4rem)] flex items-center border-y border-border bg-card py-16 lg:py-20"
+            >
+              <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
                   {/* Colonne gauche : engagements concrets */}
                   <div className="lg:col-span-6 space-y-8">
@@ -292,29 +297,34 @@ export function SchoolHomePage() {
               </div>
             </section>
 
-            {/* Comment démarrer (3 étapes sobres) */}
-            <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-              <div className="max-w-2xl space-y-2 mb-10">
-                <p className="text-sm font-medium text-primary">Première connexion</p>
-                <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground">
-                  Comment accéder au suivi de votre enfant
-                </h2>
-              </div>
+            {/* Comment démarrer plein écran (3 étapes sobres) */}
+            <section className="min-h-[calc(100svh-4rem)] flex items-center bg-background py-16">
+              <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="max-w-2xl space-y-2 mb-12">
+                  <p className="text-sm font-medium text-primary">Première connexion</p>
+                  <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                    Comment accéder au suivi de votre enfant
+                  </h2>
+                </div>
 
-              <div className="grid gap-8 md:grid-cols-3">
-                {PORTAL_STEPS.map((item) => (
-                  <div key={item.step} className="border-t-2 border-border pt-5 space-y-2">
-                    <span className="font-mono text-xs font-semibold text-accent">{item.step}</span>
-                    <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground">{item.text}</p>
-                  </div>
-                ))}
+                <div className="grid gap-8 md:grid-cols-3">
+                  {PORTAL_STEPS.map((item) => (
+                    <div key={item.step} className="border-t-2 border-border pt-6 space-y-3">
+                      <span className="font-mono text-xs font-semibold text-accent">{item.step}</span>
+                      <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">{item.text}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             </section>
 
-            {/* Présentation de l'établissement */}
-            <section id="etablissement" className="border-t border-border bg-card py-16">
-              <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+            {/* Présentation de l'établissement plein écran */}
+            <section
+              id="etablissement"
+              className="scroll-mt-16 min-h-[calc(100svh-4rem)] flex items-center border-t border-border bg-card py-16"
+            >
+              <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8">
                 <div className="lg:col-span-4 space-y-4">
                   <p className="text-sm font-medium text-accent">À propos du collège</p>
                   <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground">
@@ -343,9 +353,12 @@ export function SchoolHomePage() {
               </div>
             </section>
 
-            {/* Contact actionnable (tel: et mailto:) */}
-            <section id="contact" className="border-t border-border bg-background py-16">
-              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            {/* Contact actionnable plein écran (tel: et mailto:) */}
+            <section
+              id="contact"
+              className="scroll-mt-16 min-h-[calc(100svh-8rem)] flex items-center border-t border-border bg-background py-16"
+            >
+              <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
                   <div className="lg:col-span-4 space-y-3">
                     <p className="text-sm font-medium text-primary">Secrétariat et direction</p>

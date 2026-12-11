@@ -11,64 +11,25 @@ import {
   UserCog,
   Wallet,
 } from 'lucide-react';
+import { CSP_DATA } from '@/data/cspData';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/primitives';
 
-const UPCOMING_MODULES = [
-  {
-    id: 'messaging',
-    title: 'Messagerie parents ↔ enseignants',
-    description: 'Échanges directs et encadrés entre les familles et l’équipe pédagogique.',
-    icon: MessageSquare,
-  },
-  {
-    id: 'student-space',
-    title: 'Espace élève',
-    description: 'Accès dédié permettant aux élèves de suivre leurs propres résultats et objectifs.',
-    icon: GraduationCap,
-  },
-  {
-    id: 'badges',
-    title: 'Badges et récompenses',
-    description: 'Valorisation de l’assiduité, des progrès et du tableau d’honneur.',
-    icon: Award,
-  },
-  {
-    id: 'early-detection',
-    title: 'Détection précoce des difficultés',
-    description: 'Repérage automatique des baisses de moyenne pour accompagner l’élève plus tôt.',
-    icon: AlertTriangle,
-  },
-  {
-    id: 'accounting',
-    title: 'Espace comptabilité (suivi & rappels)',
-    description: 'Suivi clair des échéances de scolarité et rappels aux parents, sans paiement en ligne.',
-    icon: Wallet,
-  },
-  {
-    id: 'qr-bulletin',
-    title: 'Bulletin vérifiable par QR code',
-    description: 'Authentification instantanée de chaque bulletin imprimé grâce à un code unique.',
-    icon: QrCode,
-  },
-  {
-    id: 'stats-dashboard',
-    title: 'Tableau de bord statistique direction',
-    description: 'Indicateurs de réussite par niveau, matière et trimestre pour le pilotage.',
-    icon: BarChart3,
-  },
-  {
-    id: 'secretariat-role',
-    title: 'Rôle Secrétariat pour les annonces',
-    description: 'Délégation dédiée pour la rédaction et la publication des communications scolaires.',
-    icon: UserCog,
-  },
-  {
-    id: 'timetable',
-    title: 'Emploi du temps',
-    description: 'Consultation hebdomadaire des cours par classe sur mobile et ordinateur.',
-    icon: CalendarClock,
-  },
-];
+const MODULE_ICONS: Record<string, typeof MessageSquare> = {
+  messaging: MessageSquare,
+  'student-space': GraduationCap,
+  badges: Award,
+  'early-detection': AlertTriangle,
+  accounting: Wallet,
+  'qr-bulletin': QrCode,
+  'stats-dashboard': BarChart3,
+  'secretariat-role': UserCog,
+  timetable: CalendarClock,
+};
+
+const UPCOMING_MODULES = CSP_DATA.upcomingModules.map((mod) => ({
+  ...mod,
+  icon: MODULE_ICONS[mod.id] ?? GraduationCap,
+}));
 
 export function ComingSoonPage() {
   const [interested, setInterested] = useState<Record<string, boolean>>({});

@@ -145,7 +145,7 @@ export function createInitialMockStore(): MockStore {
         opening_hours: 'Lundi – Vendredi : 07h30 – 17h30',
       },
       logo_url: '/logo-college.jpg',
-      hero_image_url: null,
+      hero_image_url: '/hero-csp.webp',
       levels: ['6ème', '5ème', '4ème', '3ème'],
       updated_at: '2026-10-01T08:00:00Z',
     },

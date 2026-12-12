@@ -255,7 +255,9 @@ function TeacherAssessmentList() {
 function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [drafts, setDrafts] = useState<Record<number, RowDraft>>({});
+  const [overrides, setOverrides] = useState<Record<number, RowDraft>>({});
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,
   );
@@ -266,21 +268,30 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
     queryFn: () => api.getAssessment(assessmentId),
   });
 
+  const isDirty = Object.keys(overrides).length > 0;
+
   useEffect(() => {
-    if (!detailQuery.data) return;
-    const next: Record<number, RowDraft> = {};
-    for (const row of detailQuery.data.rows) {
-      next[row.enrollment_id] = {
-        rawValue:
-          row.grade && !row.grade.is_absent && row.grade.value !== null
-            ? formatGrade(row.grade.value)
-            : '',
-        isAbsent: Boolean(row.grade?.is_absent),
-        comment: row.grade?.comment ?? '',
-      };
-    }
-    setDrafts(next);
-  }, [detailQuery.data]);
+    if (!isDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
+  const getRowDraft = (row: NonNullable<typeof detailQuery.data>['rows'][number]): RowDraft => {
+    const existing = overrides[row.enrollment_id];
+    if (existing) return existing;
+    return {
+      rawValue:
+        row.grade && !row.grade.is_absent && row.grade.value !== null
+          ? formatGrade(row.grade.value)
+          : '',
+      isAbsent: Boolean(row.grade?.is_absent),
+      comment: row.grade?.comment ?? '',
+    };
+  };
 
   const saveMutation = useMutation({
     mutationFn: () => {
@@ -288,13 +299,13 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
       const gradesPayload = detail.rows
         .filter((r) => r.enrollment_status === 'active')
         .map((r) => {
-          const d = drafts[r.enrollment_id];
-          const parsed = parseGradeInput(d?.rawValue ?? '');
+          const d = getRowDraft(r);
+          const parsed = parseGradeInput(d.rawValue);
           return {
             enrollment_id: r.enrollment_id,
-            value: d?.isAbsent ? null : parsed.value,
-            is_absent: Boolean(d?.isAbsent),
-            comment: d?.comment.trim() || null,
+            value: d.isAbsent ? null : parsed.value,
+            is_absent: Boolean(d.isAbsent),
+            comment: d.comment.trim() || null,
           };
         });
       return api.saveGrades(assessmentId, {
@@ -305,6 +316,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
     onSuccess: (updated) => {
       queryClient.setQueryData(['assessment-detail', assessmentId], updated);
       void queryClient.invalidateQueries({ queryKey: ['teacher-assessments'] });
+      setOverrides({});
       setMissingIds([]);
       setFeedback({ type: 'success', message: 'Notes enregistrées en brouillon.' });
     },
@@ -325,6 +337,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
       void queryClient.invalidateQueries({ queryKey: ['assessment-detail', assessmentId] });
       void queryClient.invalidateQueries({ queryKey: ['teacher-assessments'] });
       void queryClient.invalidateQueries({ queryKey: ['my-teaching'] });
+      setOverrides({});
       setFeedback({
         type: 'success',
         message: 'Évaluation soumise à l’administration pour confirmation.',
@@ -343,6 +356,8 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
   const deleteMutation = useMutation({
     mutationFn: () => api.deleteAssessment(assessmentId),
     onSuccess: () => {
+      setDeleteOpen(false);
+      setOverrides({});
       void queryClient.invalidateQueries({ queryKey: ['teacher-assessments'] });
       navigate('/enseignant/saisie');
     },
@@ -355,11 +370,21 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
 
   const detail = detailQuery.data;
   const isEditable = detail.status === 'draft';
-  const hasValidationError = Object.values(drafts).some((d) => Boolean(d.error));
+  const hasValidationError = Object.values(overrides).some((d) => Boolean(d.error));
 
-  const updateRow = (enrollmentId: number, patch: Partial<RowDraft>) => {
-    setDrafts((prev) => {
-      const current = prev[enrollmentId] ?? { rawValue: '', isAbsent: false, comment: '' };
+  const updateRow = (
+    row: NonNullable<typeof detailQuery.data>['rows'][number],
+    patch: Partial<RowDraft>,
+  ) => {
+    setOverrides((prev) => {
+      const current = prev[row.enrollment_id] ?? {
+        rawValue:
+          row.grade && !row.grade.is_absent && row.grade.value !== null
+            ? formatGrade(row.grade.value)
+            : '',
+        isAbsent: Boolean(row.grade?.is_absent),
+        comment: row.grade?.comment ?? '',
+      };
       const updated = { ...current, ...patch };
       if (updated.isAbsent) {
         updated.rawValue = '';
@@ -368,24 +393,34 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
         const parsed = parseGradeInput(updated.rawValue);
         updated.error = parsed.valid ? undefined : parsed.error;
       }
-      return { ...prev, [enrollmentId]: updated };
+      return { ...prev, [row.enrollment_id]: updated };
     });
+  };
+
+  const handleBackClick = () => {
+    if (isDirty) {
+      setLeaveOpen(true);
+    } else {
+      navigate('/enseignant/saisie');
+    }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <Link
-            to="/enseignant/saisie"
+          <button
+            type="button"
+            onClick={handleBackClick}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Retour aux évaluations
-          </Link>
+          </button>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">{detail.title}</h1>
             <StatusBadge status={detail.status} />
+            {isDirty ? <Badge variant="warning">Modifications non enregistrées</Badge> : null}
           </div>
           <p className="text-sm text-muted-foreground">
             {detail.classroom.name} · {detail.subject.name} · {detail.period.name} ·{' '}
@@ -416,7 +451,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => deleteMutation.mutate()}
+              onClick={() => setDeleteOpen(true)}
               disabled={deleteMutation.isPending}
               aria-label="Supprimer le brouillon"
             >
@@ -448,7 +483,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
               </thead>
               <tbody className="divide-y divide-border">
                 {detail.rows.map((row) => {
-                  const d = drafts[row.enrollment_id] ?? { rawValue: '', isAbsent: false, comment: '' };
+                  const d = getRowDraft(row);
                   const isMissing = missingIds.includes(row.enrollment_id);
                   const rowDisabled = !isEditable || row.enrollment_status !== 'active';
                   return (
@@ -472,7 +507,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
                           placeholder="ex. 14,5"
                           value={d.rawValue}
                           disabled={rowDisabled || d.isAbsent}
-                          onChange={(e) => updateRow(row.enrollment_id, { rawValue: e.target.value })}
+                          onChange={(e) => updateRow(row, { rawValue: e.target.value })}
                           className={d.error ? 'border-destructive' : undefined}
                           aria-label={`Note de ${row.student.first_name} ${row.student.last_name}`}
                         />
@@ -485,9 +520,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
                           type="checkbox"
                           checked={d.isAbsent}
                           disabled={rowDisabled}
-                          onChange={(e) =>
-                            updateRow(row.enrollment_id, { isAbsent: e.target.checked })
-                          }
+                          onChange={(e) => updateRow(row, { isAbsent: e.target.checked })}
                           className="h-4 w-4 rounded border-input text-primary accent-primary"
                           aria-label={`Absent pour ${row.student.first_name}`}
                         />
@@ -499,7 +532,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
                           maxLength={200}
                           value={d.comment}
                           disabled={rowDisabled}
-                          onChange={(e) => updateRow(row.enrollment_id, { comment: e.target.value })}
+                          onChange={(e) => updateRow(row, { comment: e.target.value })}
                         />
                       </td>
                     </tr>
@@ -510,6 +543,48 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
           </div>
         </CardContent>
       </Card>
+
+      <Modal
+        open={deleteOpen}
+        title="Supprimer cette évaluation ?"
+        description={`Le brouillon « ${detail.title} » et toutes les notes saisies seront définitivement supprimés.`}
+        onClose={() => setDeleteOpen(false)}
+      >
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setDeleteOpen(false)}>
+            Annuler
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={deleteMutation.isPending}
+            onClick={() => deleteMutation.mutate()}
+          >
+            {deleteMutation.isPending ? 'Suppression...' : 'Confirmer la suppression'}
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={leaveOpen}
+        title="Quitter sans enregistrer ?"
+        description="Vous avez des notes modifiées qui ne sont pas encore enregistrées."
+        onClose={() => setLeaveOpen(false)}
+      >
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setLeaveOpen(false)}>
+            Rester sur la grille
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => {
+              setLeaveOpen(false);
+              navigate('/enseignant/saisie');
+            }}
+          >
+            Quitter sans enregistrer
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

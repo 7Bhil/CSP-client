@@ -1,41 +1,36 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Save, Upload } from 'lucide-react';
 import { ApiClientError } from '@/api/client';
 import { api } from '@/api/services';
+import type { School } from '@/api/types';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, FieldLabel, Input, Textarea } from '@/components/ui/primitives';
 import { ErrorState, InlineAlert, LoadingList } from '@/components/ui/states';
+
+interface SchoolFormDraft {
+  name?: string;
+  slogan?: string;
+  aboutText?: string;
+  address?: string;
+  email?: string;
+  phones?: string;
+  hours?: string;
+}
 
 export function AdminSchoolPage() {
   const queryClient = useQueryClient();
   const schoolQuery = useQuery({ queryKey: ['public-school'], queryFn: api.getPublicSchool });
 
-  const [name, setName] = useState('');
-  const [slogan, setSlogan] = useState('');
-  const [aboutText, setAboutText] = useState('');
-  const [address, setAddress] = useState('');
-  const [email, setEmail] = useState('');
-  const [phones, setPhones] = useState('');
-  const [hours, setHours] = useState('');
+  const [draft, setDraft] = useState<SchoolFormDraft>({});
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,
   );
-
-  useEffect(() => {
-    if (!schoolQuery.data) return;
-    setName(schoolQuery.data.name);
-    setSlogan(schoolQuery.data.slogan ?? '');
-    setAboutText(schoolQuery.data.about.join('\n\n'));
-    setAddress(schoolQuery.data.contact.address ?? '');
-    setEmail(schoolQuery.data.contact.email ?? '');
-    setPhones(schoolQuery.data.contact.phones.join(', '));
-    setHours(schoolQuery.data.contact.opening_hours ?? '');
-  }, [schoolQuery.data]);
 
   const saveMutation = useMutation({
     mutationFn: api.updateSchool,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['public-school'] });
+      setDraft({});
       setFeedback({ type: 'success', message: 'Page publique du collège mise à jour.' });
     },
     onError: (err) => {
@@ -46,9 +41,12 @@ export function AdminSchoolPage() {
   const imageMutation = useMutation({
     mutationFn: ({ type, file }: { type: 'logo' | 'hero'; file: File }) =>
       api.uploadSchoolImage(type, file),
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
       void queryClient.invalidateQueries({ queryKey: ['public-school'] });
-      setFeedback({ type: 'success', message: 'Image mise à jour.' });
+      setFeedback({
+        type: 'success',
+        message: vars.type === 'hero' ? 'Photo d’en-tête mise à jour.' : 'Logo mis à jour.',
+      });
     },
     onError: (err) => {
       setFeedback({ type: 'error', message: err instanceof ApiClientError ? err.message : 'Upload refusé.' });
@@ -60,10 +58,19 @@ export function AdminSchoolPage() {
     return <ErrorState onRetry={() => void schoolQuery.refetch()} />;
   }
 
+  const school: School = schoolQuery.data;
+  const name = draft.name ?? school.name;
+  const slogan = draft.slogan ?? school.slogan ?? '';
+  const aboutText = draft.aboutText ?? school.about.join('\n\n');
+  const address = draft.address ?? school.contact.address ?? '';
+  const email = draft.email ?? school.contact.email ?? '';
+  const phones = draft.phones ?? school.contact.phones.join(', ');
+  const hours = draft.hours ?? school.contact.opening_hours ?? '';
+
   const handleSave = (e: FormEvent) => {
     e.preventDefault();
     saveMutation.mutate({
-      ...schoolQuery.data,
+      ...school,
       name: name.trim(),
       slogan: slogan.trim() || null,
       about: aboutText
@@ -97,16 +104,17 @@ export function AdminSchoolPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Logo et image d’en-tête</CardTitle>
-          <CardDescription>Format JPG, PNG ou WebP (max 2 Mo).</CardDescription>
+          <CardTitle>Logo et photo d’en-tête (hero)</CardTitle>
+          <CardDescription>Format JPG, PNG ou WebP (max 2 Mo, SVG interdit).</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-6">
-          <img
-            src={schoolQuery.data.logo_url ?? '/logo-college.jpg'}
-            alt="Logo actuel"
-            className="h-20 w-20 rounded-xl border border-border object-contain p-1"
-          />
-          <div className="flex flex-wrap gap-3">
+        <CardContent className="grid gap-6 sm:grid-cols-2">
+          <div className="space-y-3">
+            <p className="text-xs font-semibold uppercase text-muted-foreground">Logo officiel</p>
+            <img
+              src={school.logo_url ?? '/logo-college.jpg'}
+              alt="Logo actuel"
+              className="h-24 w-24 rounded-xl border border-border object-contain p-1"
+            />
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-secondary">
               <Upload className="h-4 w-4" />
               Changer le logo
@@ -117,6 +125,30 @@ export function AdminSchoolPage() {
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) imageMutation.mutate({ type: 'logo', file: f });
+                }}
+              />
+            </label>
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-xs font-semibold uppercase text-muted-foreground">
+              Photo d’en-tête (hero)
+            </p>
+            <img
+              src={school.hero_image_url ?? '/hero-csp.webp'}
+              alt="Photo d’en-tête actuelle"
+              className="h-24 w-full rounded-xl border border-border object-cover"
+            />
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-secondary">
+              <Upload className="h-4 w-4" />
+              Changer la photo d’en-tête
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) imageMutation.mutate({ type: 'hero', file: f });
                 }}
               />
             </label>
@@ -134,37 +166,65 @@ export function AdminSchoolPage() {
               <FieldLabel htmlFor="sc-name" required>
                 Nom de l’établissement
               </FieldLabel>
-              <Input id="sc-name" value={name} onChange={(e) => setName(e.target.value)} required />
+              <Input
+                id="sc-name"
+                value={name}
+                onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+                required
+              />
             </div>
             <div>
               <FieldLabel htmlFor="sc-slogan">Slogan</FieldLabel>
-              <Input id="sc-slogan" value={slogan} onChange={(e) => setSlogan(e.target.value)} />
+              <Input
+                id="sc-slogan"
+                value={slogan}
+                onChange={(e) => setDraft((d) => ({ ...d, slogan: e.target.value }))}
+              />
             </div>
             <div>
-              <FieldLabel htmlFor="sc-about">Présentation (séparez les paragraphes par une ligne vide)</FieldLabel>
+              <FieldLabel htmlFor="sc-about">
+                Présentation (séparez les paragraphes par une ligne vide)
+              </FieldLabel>
               <Textarea
                 id="sc-about"
                 rows={4}
                 value={aboutText}
-                onChange={(e) => setAboutText(e.target.value)}
+                onChange={(e) => setDraft((d) => ({ ...d, aboutText: e.target.value }))}
               />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor="sc-address">Adresse</FieldLabel>
-                <Input id="sc-address" value={address} onChange={(e) => setAddress(e.target.value)} />
+                <Input
+                  id="sc-address"
+                  value={address}
+                  onChange={(e) => setDraft((d) => ({ ...d, address: e.target.value }))}
+                />
               </div>
               <div>
                 <FieldLabel htmlFor="sc-email">Email</FieldLabel>
-                <Input id="sc-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input
+                  id="sc-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))}
+                />
               </div>
               <div>
                 <FieldLabel htmlFor="sc-phones">Téléphones (séparés par des virgules)</FieldLabel>
-                <Input id="sc-phones" value={phones} onChange={(e) => setPhones(e.target.value)} />
+                <Input
+                  id="sc-phones"
+                  value={phones}
+                  onChange={(e) => setDraft((d) => ({ ...d, phones: e.target.value }))}
+                />
               </div>
               <div>
                 <FieldLabel htmlFor="sc-hours">Horaires d’ouverture</FieldLabel>
-                <Input id="sc-hours" value={hours} onChange={(e) => setHours(e.target.value)} />
+                <Input
+                  id="sc-hours"
+                  value={hours}
+                  onChange={(e) => setDraft((d) => ({ ...d, hours: e.target.value }))}
+                />
               </div>
             </div>
             <Button type="submit" variant="primary" disabled={saveMutation.isPending}>

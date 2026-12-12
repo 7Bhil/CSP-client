@@ -22,6 +22,18 @@ export class ApiClientError extends Error {
   }
 }
 
+/**
+ * Stockage du jeton d'authentification Sanctum.
+ *
+ * NOTE SÉCURITÉ (#7) :
+ * - En mode API Bearer actuel (spécification v1.2, `supports_credentials => false`),
+ *   le jeton Sanctum est stocké en `localStorage` (expiration 7 jours, révoqué à la déconnexion
+ *   et sur changement/réinitialisation de mot de passe).
+ * - Pour réduire l'exposition en cas de XSS lors du passage en production avec le vrai backend,
+ *   la migration cible consiste à basculer vers un cookie `httpOnly; Secure; SameSite=Lax`
+ *   émis par Laravel Sanctum (mode SPA stateful avec `credentials: 'include'`) et à supprimer
+ *   la lecture/écriture du jeton côté JavaScript.
+ */
 const TOKEN_STORAGE_KEY = 'csp_auth_token';
 
 export function getAuthToken(): string | null {
@@ -44,8 +56,26 @@ export function setAuthToken(token: string | null): void {
   }
 }
 
-export const USE_MOCKS = (import.meta.env.VITE_USE_MOCKS ?? 'true') !== 'false';
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
+const rawUseMocks = import.meta.env.VITE_USE_MOCKS;
+const rawApiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+
+/**
+ * Sécurité prod (#6) :
+ * - En développement/test : mocks actifs par défaut tant que `VITE_USE_MOCKS !== 'false'`.
+ * - En production (`import.meta.env.PROD`) : mocks DÉSACTIVÉS par défaut ; ils ne s'activent
+ *   que si `VITE_USE_MOCKS === 'true'` est explicitement posé.
+ */
+export const USE_MOCKS = import.meta.env.PROD
+  ? rawUseMocks === 'true'
+  : (rawUseMocks ?? 'true') !== 'false';
+
+if (import.meta.env.PROD && !USE_MOCKS && !rawApiBaseUrl) {
+  throw new Error(
+    '[CSP] Configuration invalide : VITE_API_BASE_URL doit être défini en production lorsque VITE_USE_MOCKS est désactivé.',
+  );
+}
+
+export const API_BASE_URL = (rawApiBaseUrl ?? 'http://localhost:8000/api/v1').replace(/\/$/, '');
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';

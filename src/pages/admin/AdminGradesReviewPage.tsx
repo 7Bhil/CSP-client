@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, RotateCcw, Save } from 'lucide-react';
@@ -105,7 +105,7 @@ interface AdminRowEdit {
 
 function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
   const queryClient = useQueryClient();
-  const [edits, setEdits] = useState<Record<number, AdminRowEdit>>({});
+  const [overrides, setOverrides] = useState<Record<number, AdminRowEdit>>({});
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,
   );
@@ -117,19 +117,16 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
     queryFn: () => api.getAssessment(assessmentId),
   });
 
-  useEffect(() => {
-    if (!detailQuery.data) return;
-    const next: Record<number, AdminRowEdit> = {};
-    for (const r of detailQuery.data.rows) {
-      next[r.enrollment_id] = {
-        rawValue:
-          r.grade && !r.grade.is_absent && r.grade.value !== null ? formatGrade(r.grade.value) : '',
-        isAbsent: Boolean(r.grade?.is_absent),
-        comment: r.grade?.comment ?? '',
-      };
-    }
-    setEdits(next);
-  }, [detailQuery.data]);
+  const getRowEdit = (r: NonNullable<typeof detailQuery.data>['rows'][number]): AdminRowEdit => {
+    const existing = overrides[r.enrollment_id];
+    if (existing) return existing;
+    return {
+      rawValue:
+        r.grade && !r.grade.is_absent && r.grade.value !== null ? formatGrade(r.grade.value) : '',
+      isAbsent: Boolean(r.grade?.is_absent),
+      comment: r.grade?.comment ?? '',
+    };
+  };
 
   const saveCorrectionsMutation = useMutation({
     mutationFn: () => {
@@ -139,19 +136,20 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
         grades: detail.rows
           .filter((r) => r.enrollment_status === 'active')
           .map((r) => {
-            const e = edits[r.enrollment_id];
-            const parsed = parseGradeInput(e?.rawValue ?? '');
+            const e = getRowEdit(r);
+            const parsed = parseGradeInput(e.rawValue);
             return {
               enrollment_id: r.enrollment_id,
-              value: e?.isAbsent ? null : parsed.value,
-              is_absent: Boolean(e?.isAbsent),
-              comment: e?.comment.trim() || null,
+              value: e.isAbsent ? null : parsed.value,
+              is_absent: Boolean(e.isAbsent),
+              comment: e.comment.trim() || null,
             };
           }),
       });
     },
     onSuccess: (updated) => {
       queryClient.setQueryData(['admin-assessment-detail', assessmentId], updated);
+      setOverrides({});
       setFeedback({ type: 'success', message: 'Corrections enregistrées et journalisées.' });
     },
     onError: (err) => {
@@ -208,11 +206,21 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
 
   const detail = detailQuery.data;
   const canEdit = detail.status === 'submitted' || detail.status === 'draft';
-  const hasErrors = Object.values(edits).some((e) => Boolean(e.error));
+  const hasErrors = Object.values(overrides).some((e) => Boolean(e.error));
 
-  const updateRow = (enrollmentId: number, patch: Partial<AdminRowEdit>) => {
-    setEdits((prev) => {
-      const cur = prev[enrollmentId] ?? { rawValue: '', isAbsent: false, comment: '' };
+  const updateRow = (
+    row: NonNullable<typeof detailQuery.data>['rows'][number],
+    patch: Partial<AdminRowEdit>,
+  ) => {
+    setOverrides((prev) => {
+      const cur = prev[row.enrollment_id] ?? {
+        rawValue:
+          row.grade && !row.grade.is_absent && row.grade.value !== null
+            ? formatGrade(row.grade.value)
+            : '',
+        isAbsent: Boolean(row.grade?.is_absent),
+        comment: row.grade?.comment ?? '',
+      };
       const next = { ...cur, ...patch };
       if (next.isAbsent) {
         next.rawValue = '';
@@ -221,7 +229,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
         const parsed = parseGradeInput(next.rawValue);
         next.error = parsed.valid ? undefined : parsed.error;
       }
-      return { ...prev, [enrollmentId]: next };
+      return { ...prev, [row.enrollment_id]: next };
     });
   };
 
@@ -300,7 +308,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
               </thead>
               <tbody className="divide-y divide-border">
                 {detail.rows.map((row) => {
-                  const e = edits[row.enrollment_id] ?? { rawValue: '', isAbsent: false, comment: '' };
+                  const e = getRowEdit(row);
                   const disabled = !canEdit || row.enrollment_status !== 'active';
                   return (
                     <tr key={row.enrollment_id}>
@@ -323,7 +331,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
                           inputMode="decimal"
                           value={e.rawValue}
                           disabled={disabled || e.isAbsent}
-                          onChange={(ev) => updateRow(row.enrollment_id, { rawValue: ev.target.value })}
+                          onChange={(ev) => updateRow(row, { rawValue: ev.target.value })}
                           className={e.error ? 'border-destructive' : undefined}
                         />
                         {e.error ? <p className="mt-1 text-xs text-destructive">{e.error}</p> : null}
@@ -333,9 +341,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
                           type="checkbox"
                           checked={e.isAbsent}
                           disabled={disabled}
-                          onChange={(ev) =>
-                            updateRow(row.enrollment_id, { isAbsent: ev.target.checked })
-                          }
+                          onChange={(ev) => updateRow(row, { isAbsent: ev.target.checked })}
                           className="h-4 w-4 accent-primary"
                         />
                       </td>
@@ -344,7 +350,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
                           type="text"
                           value={e.comment}
                           disabled={disabled}
-                          onChange={(ev) => updateRow(row.enrollment_id, { comment: ev.target.value })}
+                          onChange={(ev) => updateRow(row, { comment: ev.target.value })}
                         />
                       </td>
                     </tr>

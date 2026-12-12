@@ -7,7 +7,8 @@ import { api } from '@/api/services';
 import { CSP_DATA } from '@/data/cspData';
 import { cn, formatGrade, getAppreciation } from '@/lib/utils';
 import { Badge, Button } from '@/components/ui/primitives';
-import { CSP_EASE, FadeInUp } from '@/components/ui/motion';
+import { FadeInUp } from '@/components/ui/motion';
+import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
 
 export function ParentBulletinsPage() {

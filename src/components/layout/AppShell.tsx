@@ -24,10 +24,10 @@ import {
 } from 'lucide-react';
 import { api } from '@/api/services';
 import type { Role } from '@/api/types';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import { cn } from '@/lib/utils';
 import { Badge, Button } from '@/components/ui/primitives';
-import { CSP_EASE } from '@/components/ui/motion';
+import { CSP_EASE } from '@/components/ui/motionConstants';
 
 interface NavItem {
   to: string;

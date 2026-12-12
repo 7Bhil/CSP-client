@@ -14,7 +14,8 @@ import {
 import { api } from '@/api/services';
 import { cn, formatDate, formatGrade, getAppreciation } from '@/lib/utils';
 import { Badge, Button, StatusBadge } from '@/components/ui/primitives';
-import { CSP_EASE, FadeInUp, StaggerContainer, StaggerItem } from '@/components/ui/motion';
+import { FadeInUp, StaggerContainer, StaggerItem } from '@/components/ui/motion';
+import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingCards, LoadingList } from '@/components/ui/states';
 
 const evalTypeLabels = {

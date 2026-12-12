@@ -13,10 +13,11 @@ import {
 } from 'lucide-react';
 import { api } from '@/api/services';
 import type { NotificationItem, NotificationType } from '@/api/types';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import { cn, formatDateTime } from '@/lib/utils';
 import { Badge, Button } from '@/components/ui/primitives';
-import { CSP_EASE, FadeInUp } from '@/components/ui/motion';
+import { FadeInUp } from '@/components/ui/motion';
+import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
 
 const notificationMeta: Record<

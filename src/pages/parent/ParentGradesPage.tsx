@@ -6,7 +6,8 @@ import { BookOpen, ChevronDown, FileText } from 'lucide-react';
 import { api } from '@/api/services';
 import { cn, formatDate, formatGrade, getAppreciation } from '@/lib/utils';
 import { Badge, Button, Select, StatusBadge } from '@/components/ui/primitives';
-import { CSP_EASE, FadeInUp } from '@/components/ui/motion';
+import { FadeInUp } from '@/components/ui/motion';
+import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
 
 const evaluationTypeLabels = {

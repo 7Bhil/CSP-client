@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
 import { ApiClientError, USE_MOCKS } from '@/api/client';
-import { getHomeRouteForRole, useAuth } from '@/contexts/AuthContext';
+import { getHomeRouteForRole, useAuth } from '@/contexts/useAuth';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, FieldLabel, Input } from '@/components/ui/primitives';
 import { InlineAlert } from '@/components/ui/states';
 

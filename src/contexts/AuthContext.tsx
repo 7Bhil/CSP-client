@@ -1,31 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getAuthToken, setAuthToken } from '@/api/client';
 import { api } from '@/api/services';
-import type { LoginRequest, Role, User } from '@/api/types';
+import type { LoginRequest, User } from '@/api/types';
 import { purgePwaCache } from '@/lib/utils';
-
-interface AuthContextValue {
-  user: User | null;
-  isLoading: boolean;
-  login: (payload: LoginRequest) => Promise<User>;
-  logout: () => Promise<void>;
-  logoutAll: () => Promise<void>;
-  refreshUser: () => Promise<User | null>;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-export function getHomeRouteForRole(role: Role): string {
-  switch (role) {
-    case 'parent':
-      return '/parent';
-    case 'teacher':
-      return '/enseignant';
-    case 'admin':
-      return '/admin';
-  }
-}
+import { AuthContext, type AuthContextValue } from './useAuth';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -114,10 +93,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth doit être utilisé dans AuthProvider');
-  return ctx;
 }

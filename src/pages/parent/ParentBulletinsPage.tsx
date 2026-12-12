@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FileText, Printer } from 'lucide-react';
+import { FileText, Printer, Search } from 'lucide-react';
 import { api } from '@/api/services';
 import { CSP_DATA } from '@/data/cspData';
 import { cn, formatGrade, getAppreciation } from '@/lib/utils';
-import { Badge, Button } from '@/components/ui/primitives';
+import { Badge, Button, Input } from '@/components/ui/primitives';
 import { FadeInUp } from '@/components/ui/motion';
 import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
@@ -15,14 +15,22 @@ export function ParentBulletinsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialStudent = searchParams.get('student') ? Number(searchParams.get('student')) : null;
   const [studentId, setStudentId] = useState<number | null>(initialStudent);
+  const [familyName, setFamilyName] = useState('');
   const [periodId, setPeriodId] = useState<number | undefined>(undefined);
 
   const childrenQuery = useQuery({ queryKey: ['my-children'], queryFn: api.getMyChildren });
   const yearsQuery = useQuery({ queryKey: ['academic-years'], queryFn: api.getAcademicYears });
   const schoolQuery = useQuery({ queryKey: ['public-school'], queryFn: api.getPublicSchool });
 
+  const normalizedFamilyName = familyName.trim().toLowerCase();
+  const filteredChildren = (childrenQuery.data ?? []).filter((c) =>
+    normalizedFamilyName
+      ? c.student.last_name.toLowerCase().includes(normalizedFamilyName)
+      : true,
+  );
+
   const activeChild =
-    childrenQuery.data?.find((c) => c.student.id === studentId) ?? childrenQuery.data?.[0];
+    filteredChildren.find((c) => c.student.id === studentId) ?? filteredChildren[0];
   const activeYear = yearsQuery.data?.find((y) => y.status === 'active') ?? yearsQuery.data?.[0];
 
   const gradesQuery = useQuery({
@@ -33,7 +41,7 @@ export function ParentBulletinsPage() {
 
   if (childrenQuery.isLoading) return <LoadingList rows={4} />;
   if (childrenQuery.isError) return <ErrorState onRetry={() => void childrenQuery.refetch()} />;
-  if (!activeChild || !childrenQuery.data) {
+  if (!childrenQuery.data || childrenQuery.data.length === 0) {
     return (
       <EmptyState
         icon={<FileText className="h-6 w-6" />}
@@ -70,11 +78,27 @@ export function ParentBulletinsPage() {
           </Button>
         </div>
 
+        {/* Recherche par nom de famille */}
+        <div className="relative max-w-sm">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            strokeWidth={1.75}
+          />
+          <Input
+            type="search"
+            aria-label="Rechercher un bulletin par nom de famille"
+            placeholder="Entrer le nom de famille..."
+            value={familyName}
+            onChange={(e) => setFamilyName(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+
         {/* Sélecteur d'enfant si fratrie */}
-        {childrenQuery.data.length > 1 ? (
+        {filteredChildren.length > 1 ? (
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {childrenQuery.data.map((c) => {
-              const selected = c.student.id === activeChild.student.id;
+            {filteredChildren.map((c) => {
+              const selected = c.student.id === activeChild?.student.id;
               return (
                 <button
                   key={c.student.id}
@@ -139,7 +163,13 @@ export function ParentBulletinsPage() {
       </FadeInUp>
 
       {/* Modèle officiel A4 */}
-      {gradesQuery.isLoading ? (
+      {!activeChild ? (
+        <EmptyState
+          icon={<FileText className="h-6 w-6" />}
+          title="Aucun élève trouvé"
+          description="Aucun bulletin ne correspond à ce nom de famille."
+        />
+      ) : gradesQuery.isLoading ? (
         <LoadingList rows={5} />
       ) : gradesQuery.isError || !gradesQuery.data ? (
         <ErrorState onRetry={() => void gradesQuery.refetch()} />
@@ -186,17 +216,17 @@ export function ParentBulletinsPage() {
               </header>
 
               {/* Identité élève */}
-              <div className="grid gap-4 rounded-xl border border-border bg-background p-4 sm:grid-cols-4 text-sm">
-                <div className="sm:col-span-2">
-                  <p className="text-xs text-muted-foreground">Nom et prénoms</p>
+              <div className="grid gap-4 rounded-xl border border-border bg-background p-4 sm:grid-cols-3 text-sm">
+                <div>
+                  <p className="text-xs text-muted-foreground">Nom de famille</p>
                   <p className="mt-0.5 font-semibold text-foreground">
-                    {activeChild.student.last_name} {activeChild.student.first_name}
+                    {activeChild.student.last_name}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Matricule</p>
-                  <p className="mt-0.5 font-mono font-semibold text-foreground">
-                    {activeChild.student.matricule}
+                  <p className="text-xs text-muted-foreground">Prénoms</p>
+                  <p className="mt-0.5 font-semibold text-foreground">
+                    {activeChild.student.first_name}
                   </p>
                 </div>
                 <div>

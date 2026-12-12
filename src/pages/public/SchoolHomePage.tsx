@@ -30,7 +30,7 @@ import {
   StaggerItem,
 } from '@/components/ui/motion';
 import { CSP_EASE } from '@/components/ui/motionConstants';
-import { ErrorState, LoadingCards } from '@/components/ui/states';
+import { ErrorState } from '@/components/ui/states';
 
 const HIGHLIGHT_ICONS = [CheckCircle2, FileText, Smartphone];
 
@@ -130,8 +130,63 @@ export function SchoolHomePage() {
 
       <main className="flex-1">
         {isLoading ? (
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-            <LoadingCards count={3} />
+          <div aria-busy="true" aria-label="Chargement de la page d’accueil">
+            {/* Squelette Section 1 — Héro plein écran */}
+            <section className="min-h-[calc(100svh-4rem)] flex items-center">
+              <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+                <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+                  <div className="lg:col-span-5 space-y-6">
+                    <div className="h-4 w-56 animate-pulse rounded bg-secondary" />
+                    <div className="space-y-3">
+                      <div className="h-11 w-full animate-pulse rounded-lg bg-secondary" />
+                      <div className="h-11 w-4/5 animate-pulse rounded-lg bg-secondary" />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-4 w-full animate-pulse rounded bg-secondary/70" />
+                      <div className="h-4 w-5/6 animate-pulse rounded bg-secondary/70" />
+                    </div>
+                    <div className="flex flex-wrap gap-3 pt-1">
+                      <div className="h-11 w-44 animate-pulse rounded-lg bg-primary/20" />
+                      <div className="h-11 w-36 animate-pulse rounded-lg bg-secondary" />
+                    </div>
+                    <div className="grid grid-cols-3 gap-4 border-t border-border pt-6">
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="space-y-2">
+                          <div className="h-6 w-16 animate-pulse rounded bg-secondary" />
+                          <div className="h-3 w-20 animate-pulse rounded bg-secondary/70" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="lg:col-span-7">
+                    <div className="aspect-[16/10] w-full animate-pulse rounded-2xl border border-border bg-secondary" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Squelette Section 2 — Piliers & Scolarité */}
+            <section className="border-t border-border bg-card py-16">
+              <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
+                <div className="space-y-2 max-w-xl">
+                  <div className="h-4 w-32 animate-pulse rounded bg-secondary" />
+                  <div className="h-8 w-3/4 animate-pulse rounded-lg bg-secondary" />
+                </div>
+                <div className="grid gap-6 md:grid-cols-3">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="rounded-2xl border border-border bg-background p-6 space-y-3"
+                    >
+                      <div className="h-9 w-9 animate-pulse rounded-lg bg-secondary" />
+                      <div className="h-5 w-2/3 animate-pulse rounded bg-secondary" />
+                      <div className="h-4 w-full animate-pulse rounded bg-secondary/70" />
+                      <div className="h-4 w-4/5 animate-pulse rounded bg-secondary/70" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
           </div>
         ) : isError || !school ? (
           <div className="mx-auto max-w-3xl px-4 py-16">

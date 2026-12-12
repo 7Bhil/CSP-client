@@ -337,6 +337,7 @@ export async function handleMockRequest<T>(
     const user = store.users.find(
       (u) =>
         normalizeLogin(u.login) === normalized ||
+        normalizeLogin(u.last_name) === normalized ||
         (u.email && normalizeLogin(u.email) === normalized) ||
         (u.phone && normalizeLogin(u.phone) === normalized),
     );

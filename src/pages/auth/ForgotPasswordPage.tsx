@@ -43,7 +43,7 @@ export function ForgotPasswordPage() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <FieldLabel htmlFor="forgot-login" required>
-                    Votre téléphone ou email
+                    Votre numéro de téléphone ou nom de famille
                   </FieldLabel>
                   <Input
                     id="forgot-login"

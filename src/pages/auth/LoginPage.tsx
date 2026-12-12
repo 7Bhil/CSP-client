@@ -7,9 +7,9 @@ import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Fiel
 import { InlineAlert } from '@/components/ui/states';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Parent (Marthe SOSSOU)', login: '+22901000005', password: 'password' },
-  { label: 'Enseignant (Clarisse HOUNSOU)', login: 'prof@csp.bj', password: 'password' },
-  { label: 'Administration (Samuel KOUASSI)', login: 'admin@csp.bj', password: 'password' },
+  { label: 'Parent (Marthe SOSSOU)', login: 'SOSSOU', password: 'password' },
+  { label: 'Enseignant (Clarisse HOUNSOU)', login: 'HOUNSOU', password: 'password' },
+  { label: 'Administration (Samuel KOUASSI)', login: 'KOUASSI', password: 'password' },
   { label: 'Parent (1ère connexion)', login: '+22901000006', password: 'password' },
 ];
 
@@ -86,7 +86,7 @@ export function LoginPage() {
           <CardHeader>
             <CardTitle>Identifiez-vous</CardTitle>
             <CardDescription>
-              Utilisez votre numéro de téléphone ou votre adresse email fournis par l’école.
+              Utilisez votre numéro de téléphone ou votre nom de famille.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -95,14 +95,14 @@ export function LoginPage() {
 
               <div>
                 <FieldLabel htmlFor="login" required>
-                  Téléphone ou email
+                  Numéro de téléphone ou nom de famille
                 </FieldLabel>
                 <Input
                   id="login"
                   name="login"
                   type="text"
                   autoComplete="username"
-                  placeholder="Ex. +22901000005 ou nom@csp.bj"
+                  placeholder="Ex. +22901000005 ou SOSSOU"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   disabled={submitting}

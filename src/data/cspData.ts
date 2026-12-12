@@ -225,7 +225,7 @@ export const CSP_DATA = {
     {
       step: '01',
       title: 'Recevez votre identifiant',
-      text: 'Le secrétariat remet à chaque parent son identifiant (téléphone ou email) et un mot de passe temporaire.',
+      text: 'Le secrétariat remet à chaque parent son identifiant (numéro de téléphone ou nom de famille) et un mot de passe temporaire.',
     },
     {
       step: '02',

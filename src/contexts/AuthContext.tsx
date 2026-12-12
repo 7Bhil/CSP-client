@@ -53,10 +53,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (getAuthToken()) {
-      void refreshUser();
-    }
-  }, [refreshUser]);
+    if (!getAuthToken()) return;
+    let active = true;
+    api
+      .me()
+      .then((me) => {
+        if (active) setUser(me);
+      })
+      .catch(() => {
+        if (active) {
+          setAuthToken(null);
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const login = useCallback(async (payload: LoginRequest): Promise<User> => {
     const res = await api.login(payload);

@@ -4,10 +4,7 @@ import type { Role } from '@/api/types';
 import { AppShell } from '@/components/layout/AppShell';
 import { LoadingCards } from '@/components/ui/states';
 import { getHomeRouteForRole, useAuth } from '@/contexts/useAuth';
-
-const SchoolHomePage = lazy(() =>
-  import('@/pages/public/SchoolHomePage').then((m) => ({ default: m.SchoolHomePage })),
-);
+import { SchoolHomePage } from '@/pages/public/SchoolHomePage';
 const LoginPage = lazy(() =>
   import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })),
 );

@@ -132,34 +132,34 @@ export function SchoolHomePage() {
         {isLoading ? (
           <div aria-busy="true" aria-label="Chargement de la page d’accueil">
             {/* Squelette Section 1 — Héro plein écran */}
-            <section className="min-h-[calc(100svh-4rem)] flex items-center">
-              <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-                <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
-                  <div className="lg:col-span-5 space-y-6">
-                    <div className="h-4 w-56 animate-pulse rounded bg-secondary" />
-                    <div className="space-y-3">
-                      <div className="h-11 w-full animate-pulse rounded-lg bg-secondary" />
-                      <div className="h-11 w-4/5 animate-pulse rounded-lg bg-secondary" />
+            <section className="lg:min-h-[calc(100svh-4rem)] flex items-center">
+              <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+                <div className="grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+                  <div className="order-2 lg:order-1 lg:col-span-5 space-y-5 sm:space-y-6">
+                    <div className="h-4 w-52 animate-pulse rounded bg-secondary" />
+                    <div className="space-y-2.5">
+                      <div className="h-9 sm:h-11 w-full animate-pulse rounded-lg bg-secondary" />
+                      <div className="h-9 sm:h-11 w-4/5 animate-pulse rounded-lg bg-secondary" />
                     </div>
                     <div className="space-y-2">
                       <div className="h-4 w-full animate-pulse rounded bg-secondary/70" />
                       <div className="h-4 w-5/6 animate-pulse rounded bg-secondary/70" />
                     </div>
-                    <div className="flex flex-wrap gap-3 pt-1">
-                      <div className="h-11 w-44 animate-pulse rounded-lg bg-primary/20" />
-                      <div className="h-11 w-36 animate-pulse rounded-lg bg-secondary" />
+                    <div className="flex flex-col gap-3 sm:flex-row pt-1">
+                      <div className="h-12 w-full sm:w-48 animate-pulse rounded-lg bg-primary/20" />
+                      <div className="h-11 w-full sm:w-36 animate-pulse rounded-lg bg-secondary" />
                     </div>
-                    <div className="grid grid-cols-3 gap-4 border-t border-border pt-6">
-                      {[0, 1, 2].map((i) => (
-                        <div key={i} className="space-y-2">
-                          <div className="h-6 w-16 animate-pulse rounded bg-secondary" />
+                    <div className="grid grid-cols-2 gap-2.5 border-t border-border pt-5">
+                      {[0, 1].map((i) => (
+                        <div key={i} className="space-y-2 rounded-xl border border-border bg-card p-3 lg:border-0 lg:bg-transparent lg:p-0">
                           <div className="h-3 w-20 animate-pulse rounded bg-secondary/70" />
+                          <div className="h-6 w-16 animate-pulse rounded bg-secondary" />
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="lg:col-span-7">
-                    <div className="aspect-[16/10] w-full animate-pulse rounded-2xl border border-border bg-secondary" />
+                  <div className="order-1 lg:order-2 lg:col-span-7">
+                    <div className="aspect-[4/3] sm:aspect-[16/10] w-full animate-pulse rounded-2xl border border-border bg-secondary" />
                   </div>
                 </div>
               </div>
@@ -197,32 +197,33 @@ export function SchoolHomePage() {
           </div>
         ) : (
           <>
-            {/* SECTION 1 — Héro éditorial plein écran avec motion chorégraphié */}
+            {/* SECTION 1 — Héro éditorial plein écran (mobile-first : photo en tête, CTA plein écran) */}
             <section
               ref={heroSectionRef}
-              className="min-h-[calc(100svh-4rem)] flex items-center overflow-x-clip"
+              className="lg:min-h-[calc(100svh-4rem)] flex items-center overflow-x-clip"
             >
-              <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-                <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
-                  <div className="lg:col-span-5 space-y-6">
+              <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-14">
+                <div className="grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
+                  {/* Colonne texte (2e sur mobile, 1re sur desktop) */}
+                  <div className="order-2 lg:order-1 lg:col-span-5 space-y-5 sm:space-y-6">
                     <motion.div
                       initial={{ opacity: 0, x: -12 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ duration: 0.55, ease: CSP_EASE }}
-                      className="flex items-center gap-3 text-sm font-medium text-primary"
+                      className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-primary"
                     >
                       <motion.span
                         initial={{ scaleX: 0 }}
                         animate={{ scaleX: 1 }}
                         transition={{ duration: 0.65, ease: CSP_EASE }}
-                        className="h-px w-8 origin-left bg-primary"
+                        className="h-px w-6 sm:w-8 origin-left bg-primary shrink-0"
                         aria-hidden="true"
                       />
                       <span>Enseignement secondaire · de la 6ème en Terminale</span>
                     </motion.div>
 
                     <MaskReveal delay={0.08}>
-                      <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-foreground sm:text-5xl">
+                      <h1 className="font-display text-3xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-4xl lg:text-5xl">
                         {school.name}
                       </h1>
                     </MaskReveal>
@@ -232,7 +233,7 @@ export function SchoolHomePage() {
                         initial={{ opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.6, delay: 0.18, ease: CSP_EASE }}
-                        className="text-base leading-relaxed text-muted-foreground sm:text-lg"
+                        className="text-sm leading-relaxed text-muted-foreground sm:text-base lg:text-lg"
                       >
                         {school.slogan}
                       </motion.p>
@@ -242,11 +243,11 @@ export function SchoolHomePage() {
                       initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.6, delay: 0.28, ease: CSP_EASE }}
-                      className="flex flex-wrap items-center gap-4 pt-1"
+                      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 pt-1"
                     >
-                      <Link to={ctaTarget}>
+                      <Link to={ctaTarget} className="w-full sm:w-auto">
                         <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
-                          <Button variant="primary" size="lg">
+                          <Button variant="primary" size="lg" className="w-full sm:w-auto justify-center">
                             {user ? 'Accéder à mon espace' : 'Accéder au portail des notes'}
                             <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                           </Button>
@@ -254,7 +255,7 @@ export function SchoolHomePage() {
                       </Link>
                       <a
                         href="#localisation"
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent/80 underline underline-offset-4 transition-colors"
+                        className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-accent hover:bg-secondary/60 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:underline sm:underline-offset-4 transition-colors"
                       >
                         <MapPin className="h-4 w-4" strokeWidth={1.75} />
                         Nous localiser
@@ -267,12 +268,17 @@ export function SchoolHomePage() {
                         initial={{ opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.65, delay: 0.38, ease: CSP_EASE }}
-                        className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-6 sm:grid-cols-4 lg:grid-cols-2"
+                        className="grid grid-cols-2 gap-2.5 border-t border-border pt-5 sm:grid-cols-4 sm:gap-x-6 sm:gap-y-4 lg:grid-cols-2"
                       >
                         {school.key_figures.map((fig, idx) => (
-                          <div key={idx}>
-                            <dt className="text-xs text-muted-foreground">{fig.label}</dt>
-                            <dd className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-foreground">
+                          <div
+                            key={idx}
+                            className="rounded-xl border border-border bg-card p-3 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0"
+                          >
+                            <dt className="text-[11px] sm:text-xs text-muted-foreground">
+                              {fig.label}
+                            </dt>
+                            <dd className="mt-0.5 font-mono text-lg sm:text-xl font-semibold tabular-nums text-foreground">
                               <CountUpValue value={fig.value} />
                             </dd>
                           </div>
@@ -281,24 +287,29 @@ export function SchoolHomePage() {
                     ) : null}
                   </div>
 
-                  {/* Photo des élèves avec profondeur liée au scroll + carte institutionnelle */}
-                  <div className="lg:col-span-7 relative">
+                  {/* Photo des élèves (en tête sur mobile, à droite sur desktop) */}
+                  <div className="order-1 lg:order-2 lg:col-span-7 relative">
                     <motion.figure
-                      initial={{ opacity: 0, scale: 0.96, y: 20 }}
+                      initial={{ opacity: 0, scale: 0.96, y: 16 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
-                      transition={{ duration: 0.85, delay: 0.14, ease: CSP_EASE }}
+                      transition={{ duration: 0.85, delay: 0.1, ease: CSP_EASE }}
                       className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
                     >
-                      <div className="overflow-hidden">
+                      <div className="relative overflow-hidden">
                         <motion.img
                           src={heroImage}
                           alt={CSP_DATA.heroCaption}
                           fetchPriority="high"
                           style={{ scale: heroImageScale, y: heroImageY }}
-                          className="aspect-[16/10] w-full object-cover object-center will-change-transform"
+                          className="aspect-[4/3] sm:aspect-[16/10] w-full object-cover object-center will-change-transform"
                         />
+                        {/* Badge mobile discret sur la photo */}
+                        <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full border border-border/80 bg-card/95 px-3 py-1 text-[11px] font-semibold text-primary shadow-sm backdrop-blur-sm lg:hidden">
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                          <span>6ème – Terminale · Année {CSP_DATA.activeYearLabel}</span>
+                        </div>
                       </div>
-                      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-4 py-3 text-xs text-muted-foreground">
+                      <figcaption className="hidden sm:flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-4 py-3 text-xs text-muted-foreground">
                         <span>{CSP_DATA.heroCaption}</span>
                         <span className="font-mono font-medium text-primary">
                           Année {CSP_DATA.activeYearLabel}

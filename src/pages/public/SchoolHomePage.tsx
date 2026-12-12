@@ -317,23 +317,6 @@ export function SchoolHomePage() {
                     </StaggerItem>
                   ))}
                 </StaggerContainer>
-
-                {/* Témoignages de parents */}
-                <StaggerContainer className="grid gap-5 md:grid-cols-2" stagger={0.1}>
-                  {CSP_DATA.testimonials.map((t) => (
-                    <StaggerItem key={t.author}>
-                      <blockquote className="h-full rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between gap-4">
-                        <p className="text-sm leading-relaxed text-foreground sm:text-base">
-                          « {t.quote} »
-                        </p>
-                        <footer className="border-t border-border pt-3 text-xs">
-                          <p className="font-semibold text-foreground">{t.author}</p>
-                          <p className="text-muted-foreground">{t.context}</p>
-                        </footer>
-                      </blockquote>
-                    </StaggerItem>
-                  ))}
-                </StaggerContainer>
               </div>
             </section>
 

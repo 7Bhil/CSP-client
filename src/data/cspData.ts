@@ -68,12 +68,6 @@ export interface CspWhyChooseItem {
   text: string;
 }
 
-export interface CspTestimonial {
-  quote: string;
-  author: string;
-  context: string;
-}
-
 export interface CspUserSeed extends User {
   password: string;
 }
@@ -164,8 +158,8 @@ export const CSP_DATA = {
   whyChooseCsp: [
     {
       title: 'Encadrement rigoureux jusqu’au BEPC et au BAC',
-      metric: '94 % de réussite',
-      text: 'Devoirs surveillés hebdomadaires, travaux dirigés en classes d’examen (3ème et Terminale) et suivi individuel par les professeurs principaux.',
+      metric: 'BEPC & BAC',
+      text: 'Devoirs surveillés réguliers, préparation structurée aux classes d’examen (3ème et Terminale) et suivi individuel par les professeurs principaux.',
     },
     {
       title: 'Discipline, valeurs et sécurité au quotidien',
@@ -226,21 +220,6 @@ export const CSP_DATA = {
     '4 photos d’identité récentes sur fond blanc',
     'Fiche d’inscription complétée au secrétariat avec le contact parent',
   ],
-
-  testimonials: [
-    {
-      quote:
-        'Depuis que mes deux enfants sont au CSP, je suis leurs notes chaque semaine depuis mon téléphone. Quand une baisse arrive, on réagit tout de suite avec les professeurs.',
-      author: 'Mme Marthe SOSSOU',
-      context: 'Parent d’élèves en 6ème A et Terminale D',
-    },
-    {
-      quote:
-        'La discipline et la régularité des devoirs surveillés ont transformé la méthode de travail de ma fille en classe de 3ème. Elle a obtenu son BEPC avec mention.',
-      author: 'M. Éric AGBO',
-      context: 'Parent d’élève au second cycle',
-    },
-  ] satisfies CspTestimonial[],
 
   portalSteps: [
     {
@@ -350,9 +329,9 @@ export const CSP_DATA = {
     ],
     key_figures: [
       { label: 'Parcours complet', value: '6ème – Tle' },
-      { label: 'Élèves suivis', value: '850+' },
-      { label: 'Examens BEPC & BAC', value: '94 %' },
-      { label: 'Trimestres', value: '3 / an' },
+      { label: 'Second cycle', value: 'A, B, C, D' },
+      { label: 'Examens préparés', value: 'BEPC · BAC' },
+      { label: 'Organisation', value: '3 trimestres' },
     ],
     contact: {
       address: 'Quartier Scoa Gbéto, BP 2128, Cotonou, République du Bénin',

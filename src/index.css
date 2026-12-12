@@ -1,3 +1,80 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    /* Surfaces papier chaud et encre sombre */
+    --background: 40 24% 98%;
+    --foreground: 215 34% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 34% 13%;
+
+    /* Vert institutionnel CSP (issu du logo) */
+    --primary: 145 74% 26%;
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 145 45% 94%;
+
+    /* Bleu institutionnel secondaire */
+    --accent: 215 74% 32%;
+    --accent-foreground: 0 0% 100%;
+    --accent-soft: 215 70% 94%;
+
+    /* Neutres */
+    --secondary: 40 16% 94%;
+    --secondary-foreground: 215 30% 20%;
+    --muted: 40 14% 93%;
+    --muted-foreground: 215 16% 42%;
+    --border: 215 16% 87%;
+    --input: 215 16% 83%;
+    --ring: 145 74% 26%;
+
+    /* Statuts métier */
+    --destructive: 0 74% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 0 80% 95%;
+    --success: 145 72% 30%;
+    --success-foreground: 0 0% 100%;
+    --success-soft: 145 55% 93%;
+    --warning: 36 88% 42%;
+    --warning-foreground: 0 0% 100%;
+    --warning-soft: 42 92% 92%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+@media print {
+  body {
+    background: hsl(0 0% 100%);
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-a4 {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}

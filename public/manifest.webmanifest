@@ -1,0 +1,18 @@
+{
+  "name": "Complexe Scolaire Protestant — Portail des notes",
+  "short_name": "CSP Notes",
+  "description": "Suivi des notes, bulletins et scolarité au Complexe Scolaire Protestant.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#107A3D",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/logo-college.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

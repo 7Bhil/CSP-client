@@ -110,6 +110,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
     null,
   );
   const [reopenOpen, setReopenOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
 
   const detailQuery = useQuery({
@@ -163,6 +164,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
   const confirmMutation = useMutation({
     mutationFn: () => api.confirmAssessment(assessmentId, { version: detailQuery.data!.version }),
     onSuccess: () => {
+      setConfirmOpen(false);
       void queryClient.invalidateQueries({ queryKey: ['admin-assessment-detail', assessmentId] });
       void queryClient.invalidateQueries({ queryKey: ['admin-assessments'] });
       void queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
@@ -172,6 +174,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
       });
     },
     onError: (err) => {
+      setConfirmOpen(false);
       setFeedback({
         type: 'error',
         message: err instanceof ApiClientError ? err.message : 'Confirmation impossible.',
@@ -269,7 +272,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => confirmMutation.mutate()}
+                onClick={() => setConfirmOpen(true)}
                 disabled={confirmMutation.isPending || hasErrors}
               >
                 <CheckCircle2 className="h-4 w-4" />
@@ -287,6 +290,14 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
       </div>
 
       {feedback ? <InlineAlert variant={feedback.type} message={feedback.message} /> : null}
+
+      {detail.rows.some((r) => r.grade?.needs_review) ? (
+        <InlineAlert
+          variant="warning"
+          title="Vérification requise"
+          message="Certaines notes sont marquées « À vérifier » suite à un changement d’inscription. Enregistrez la grille pour les acquitter avant de confirmer."
+        />
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -361,6 +372,26 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
           </div>
         </CardContent>
       </Card>
+
+      <Modal
+        open={confirmOpen}
+        title="Confirmer et publier aux parents ?"
+        description={`Les notes de « ${detail.title} » (${detail.classroom.name} · ${detail.subject.name}) deviendront immédiatement visibles dans l’espace parent.`}
+        onClose={() => setConfirmOpen(false)}
+      >
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+            Annuler
+          </Button>
+          <Button
+            variant="primary"
+            disabled={confirmMutation.isPending}
+            onClick={() => confirmMutation.mutate()}
+          >
+            {confirmMutation.isPending ? 'Publication...' : 'Confirmer la publication'}
+          </Button>
+        </div>
+      </Modal>
 
       <Modal
         open={reopenOpen}

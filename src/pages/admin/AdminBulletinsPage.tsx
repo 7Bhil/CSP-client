@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Printer } from 'lucide-react';
+import { Printer, Search } from 'lucide-react';
 import { api } from '@/api/services';
-import { Badge, Button, Card, CardContent, Select } from '@/components/ui/primitives';
+import { Badge, Button, Card, CardContent, Input, Select } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
 
 export function AdminBulletinsPage() {
   const [classroomId, setClassroomId] = useState('');
+  const [familyName, setFamilyName] = useState('');
   const classroomsQuery = useQuery({
     queryKey: ['classrooms'],
     queryFn: () => api.getClassrooms({ per_page: 50 }),
@@ -21,6 +22,11 @@ export function AdminBulletinsPage() {
   });
   const schoolQuery = useQuery({ queryKey: ['public-school'], queryFn: api.getPublicSchool });
 
+  const normalizedFamilyName = familyName.trim().toLowerCase();
+  const filteredStudents = (studentsQuery.data?.data ?? []).filter((st) =>
+    normalizedFamilyName ? st.last_name.toLowerCase().includes(normalizedFamilyName) : true,
+  );
+
   return (
     <div className="space-y-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
@@ -33,6 +39,20 @@ export function AdminBulletinsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <div className="relative w-56">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              strokeWidth={1.75}
+            />
+            <Input
+              type="search"
+              aria-label="Rechercher par nom de famille"
+              placeholder="Nom de famille..."
+              value={familyName}
+              onChange={(e) => setFamilyName(e.target.value)}
+              className="pl-9"
+            />
+          </div>
           <Select
             aria-label="Filtrer par classe"
             value={classroomId}
@@ -57,14 +77,18 @@ export function AdminBulletinsPage() {
         <LoadingList rows={4} />
       ) : studentsQuery.isError ? (
         <ErrorState onRetry={() => void studentsQuery.refetch()} />
-      ) : !studentsQuery.data || studentsQuery.data.data.length === 0 ? (
+      ) : filteredStudents.length === 0 ? (
         <EmptyState
           title="Aucun élève actif"
-          description="Sélectionnez une classe contenant des élèves inscrits."
+          description={
+            normalizedFamilyName
+              ? 'Aucun élève ne correspond à ce nom de famille.'
+              : 'Sélectionnez une classe contenant des élèves inscrits.'
+          }
         />
       ) : (
         <div className="space-y-4">
-          {studentsQuery.data.data.map((st) => (
+          {filteredStudents.map((st) => (
             <Card key={st.id} className="print-a4">
               <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
@@ -78,8 +102,7 @@ export function AdminBulletinsPage() {
                       {st.last_name} {st.first_name}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      <span className="font-mono">{st.matricule}</span> ·{' '}
-                      {st.current_enrollment?.classroom.name ?? '—'}
+                      Classe : {st.current_enrollment?.classroom.name ?? '—'}
                     </p>
                   </div>
                 </div>

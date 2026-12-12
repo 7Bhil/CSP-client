@@ -337,7 +337,7 @@ export const CSP_DATA = {
       address: 'Quartier Scoa Gbéto, BP 2128, Cotonou, République du Bénin',
       phones: ['+229 01 97 00 00 01', '+229 01 96 00 00 02'],
       email: 'contact@college-protestant.bj',
-      opening_hours: 'Lundi – Vendredi : 07h30 – 17h30',
+      opening_hours: 'Lundi – Vendredi : 08h00 – 17h00',
     },
     logo_url: '/logo-college.jpg',
     hero_image_url: '/hero-csp.webp',

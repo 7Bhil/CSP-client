@@ -99,21 +99,21 @@ export function SchoolHomePage() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-muted-foreground">
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
+            <a href="#pourquoi" className="hover:text-foreground transition-colors">
+              Pourquoi le CSP
+            </a>
+            <a href="#scolarite" className="hover:text-foreground transition-colors">
+              Scolarité
+            </a>
             <a href="#portail" className="hover:text-foreground transition-colors">
               Le portail
-            </a>
-            <a href="#parcours" className="hover:text-foreground transition-colors">
-              Première connexion
             </a>
             <a href="#etablissement" className="hover:text-foreground transition-colors">
               6ème – Terminale
             </a>
             <a href="#contact" className="hover:text-foreground transition-colors">
               Contact
-            </a>
-            <a href="#localisation" className="hover:text-foreground transition-colors">
-              Localisation
             </a>
           </nav>
 
@@ -273,7 +273,197 @@ export function SchoolHomePage() {
               </div>
             </section>
 
-            {/* SECTION 2 — Portail & aperçu mobile interactif animé */}
+            {/* SECTION 2 — Pourquoi choisir le CSP (arguments de confiance + témoignages) */}
+            <section
+              id="pourquoi"
+              className="scroll-mt-16 min-h-[calc(100svh-4rem)] flex items-center border-t border-border bg-card py-16 lg:py-20"
+            >
+              <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
+                <div className="max-w-2xl space-y-3">
+                  <FadeInUp>
+                    <p className="text-sm font-medium text-primary">
+                      Confiance des familles
+                    </p>
+                  </FadeInUp>
+                  <MaskReveal delay={0.05}>
+                    <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                      Pourquoi inscrire votre enfant au Complexe Scolaire Protestant
+                    </h2>
+                  </MaskReveal>
+                  <FadeInUp delay={0.1}>
+                    <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                      Un environnement d’exigence et de bienveillance où chaque élève est suivi de près, et où chaque parent reste informé sans attendre la fin du trimestre.
+                    </p>
+                  </FadeInUp>
+                </div>
+
+                <StaggerContainer className="grid gap-5 md:grid-cols-2" stagger={0.09}>
+                  {CSP_DATA.whyChooseCsp.map((item) => (
+                    <StaggerItem key={item.title}>
+                      <motion.div
+                        whileHover={{ y: -3 }}
+                        transition={{ duration: 0.22, ease: CSP_EASE }}
+                        className="h-full rounded-2xl border border-border bg-background p-6 space-y-3 transition-colors hover:border-primary/40"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-md bg-primary-soft px-2.5 py-1 font-mono text-xs font-semibold text-primary">
+                            {item.metric}
+                          </span>
+                          <CheckCircle2 className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
+                        </div>
+                        <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
+                        <p className="text-sm leading-relaxed text-muted-foreground">{item.text}</p>
+                      </motion.div>
+                    </StaggerItem>
+                  ))}
+                </StaggerContainer>
+
+                {/* Témoignages de parents */}
+                <StaggerContainer className="grid gap-5 md:grid-cols-2" stagger={0.1}>
+                  {CSP_DATA.testimonials.map((t) => (
+                    <StaggerItem key={t.author}>
+                      <blockquote className="h-full rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between gap-4">
+                        <p className="text-sm leading-relaxed text-foreground sm:text-base">
+                          « {t.quote} »
+                        </p>
+                        <footer className="border-t border-border pt-3 text-xs">
+                          <p className="font-semibold text-foreground">{t.author}</p>
+                          <p className="text-muted-foreground">{t.context}</p>
+                        </footer>
+                      </blockquote>
+                    </StaggerItem>
+                  ))}
+                </StaggerContainer>
+              </div>
+            </section>
+
+            {/* SECTION 3 — Scolarité par classe & dossier d'inscription */}
+            <section
+              id="scolarite"
+              className="scroll-mt-16 min-h-[calc(100svh-4rem)] flex items-center border-t border-border bg-background py-16 lg:py-20"
+            >
+              <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                  <div className="max-w-2xl space-y-2">
+                    <FadeInUp>
+                      <p className="text-sm font-medium text-accent">
+                        Transparence des frais · Année {CSP_DATA.activeYearLabel}
+                      </p>
+                    </FadeInUp>
+                    <MaskReveal delay={0.05}>
+                      <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                        Frais de scolarité de la 6ème en Terminale
+                      </h2>
+                    </MaskReveal>
+                    <FadeInUp delay={0.1}>
+                      <p className="text-sm text-muted-foreground">{CSP_DATA.tuitionNote}</p>
+                    </FadeInUp>
+                  </div>
+
+                  {school.contact.phones[0] ? (
+                    <FadeInUp delay={0.12}>
+                      <a href={`tel:${school.contact.phones[0].replace(/\s+/g, '')}`}>
+                        <Button variant="primary" size="md">
+                          <Phone className="h-4 w-4" strokeWidth={1.75} />
+                          Inscrire mon enfant
+                        </Button>
+                      </a>
+                    </FadeInUp>
+                  ) : null}
+                </div>
+
+                {/* Vue mobile cartes scolarité */}
+                <div className="grid gap-4 sm:hidden">
+                  {CSP_DATA.tuition.map((row) => (
+                    <div
+                      key={row.levels}
+                      className={cn(
+                        'rounded-2xl border bg-card p-5 space-y-3 shadow-sm',
+                        row.highlight ? 'border-primary/40' : 'border-border',
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-accent">{row.cycle}</p>
+                          <p className="text-base font-semibold text-foreground">{row.levels}</p>
+                        </div>
+                        <p className="font-mono text-lg font-semibold tabular-nums text-primary shrink-0">
+                          {row.annualTuition}
+                        </p>
+                      </div>
+                      <div className="border-t border-border pt-3 text-xs text-muted-foreground space-y-1">
+                        <p>
+                          Inscription : <span className="font-mono font-medium text-foreground">{row.registrationFee}</span>
+                        </p>
+                        <p>Échéancier : {row.installments}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Vue desktop tableau scolarité */}
+                <FadeInUp className="hidden sm:block overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-border bg-secondary/70 text-left text-xs text-muted-foreground">
+                        <th className="py-3.5 px-5 font-semibold">Cycle</th>
+                        <th className="py-3.5 px-5 font-semibold">Classes concernées</th>
+                        <th className="py-3.5 px-5 font-semibold text-right">Inscription</th>
+                        <th className="py-3.5 px-5 font-semibold text-right">Scolarité annuelle</th>
+                        <th className="py-3.5 px-5 font-semibold">Modalités de règlement</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {CSP_DATA.tuition.map((row) => (
+                        <tr
+                          key={row.levels}
+                          className={cn(
+                            'transition-colors hover:bg-background/70',
+                            row.highlight && 'bg-primary-soft/20',
+                          )}
+                        >
+                          <td className="py-4 px-5 text-xs font-semibold text-accent">
+                            {row.cycle}
+                          </td>
+                          <td className="py-4 px-5 font-semibold text-foreground">{row.levels}</td>
+                          <td className="py-4 px-5 text-right font-mono tabular-nums text-muted-foreground">
+                            {row.registrationFee}
+                          </td>
+                          <td className="py-4 px-5 text-right font-mono text-base font-semibold tabular-nums text-primary">
+                            {row.annualTuition}
+                          </td>
+                          <td className="py-4 px-5 text-xs text-muted-foreground">
+                            {row.installments}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </FadeInUp>
+
+                {/* Pièces à fournir pour l'inscription */}
+                <FadeInUp delay={0.1}>
+                  <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                    <h3 className="text-base font-semibold text-foreground mb-4">
+                      Pièces à fournir pour toute nouvelle inscription
+                    </h3>
+                    <ul className="grid gap-3 sm:grid-cols-2 text-sm text-muted-foreground">
+                      {CSP_DATA.enrollmentDocuments.map((doc) => (
+                        <li key={doc} className="flex items-start gap-2.5">
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                            strokeWidth={1.75}
+                          />
+                          <span>{doc}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </FadeInUp>
+              </div>
+            </section>
+
+            {/* SECTION 4 — Portail & aperçu mobile interactif animé */}
             <section
               id="portail"
               className="scroll-mt-16 min-h-[calc(100svh-4rem)] flex items-center border-y border-border bg-card py-16 lg:py-20"

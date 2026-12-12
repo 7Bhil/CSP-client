@@ -53,6 +53,27 @@ export interface CspUpcomingModule {
   description: string;
 }
 
+export interface CspTuitionRow {
+  cycle: string;
+  levels: string;
+  registrationFee: string;
+  annualTuition: string;
+  installments: string;
+  highlight?: boolean;
+}
+
+export interface CspWhyChooseItem {
+  title: string;
+  metric: string;
+  text: string;
+}
+
+export interface CspTestimonial {
+  quote: string;
+  author: string;
+  context: string;
+}
+
 export interface CspUserSeed extends User {
   password: string;
 }
@@ -139,6 +160,87 @@ export const CSP_DATA = {
     mapsEmbedUrl:
       'https://www.google.com/maps?q=Complexe+Scolaire+Protestant+Gbeto+Cotonou+Benin&output=embed',
   } satisfies CspLocationData,
+
+  whyChooseCsp: [
+    {
+      title: 'Encadrement rigoureux jusqu’au BEPC et au BAC',
+      metric: '94 % de réussite',
+      text: 'Devoirs surveillés hebdomadaires, travaux dirigés en classes d’examen (3ème et Terminale) et suivi individuel par les professeurs principaux.',
+    },
+    {
+      title: 'Discipline, valeurs et sécurité au quotidien',
+      metric: 'Présence contrôlée',
+      text: 'Un cadre calme et structuré où chaque absence ou retard est enregistré, vérifié par la direction et communiqué aux parents.',
+    },
+    {
+      title: 'Transparence totale avec les familles',
+      metric: 'Notes vérifiées',
+      text: 'Aucune note n’est publiée sans contrôle de l’administration. Les parents consultent les résultats et bulletins A4 à tout moment sur téléphone.',
+    },
+    {
+      title: 'Un seul établissement de la 6ème en Terminale',
+      metric: '7 niveaux · Séries A, B, C, D',
+      text: 'Continuité pédagogique complète du collège au lycée, sans rupture d’environnement ni perte de repères pour l’élève.',
+    },
+  ] satisfies CspWhyChooseItem[],
+
+  tuitionNote:
+    'Tarifs indicatifs exprimés en FCFA (payables en 3 tranches). Les montants définitifs et modalités de réduction fratrie sont confirmés au secrétariat.',
+
+  tuition: [
+    {
+      cycle: 'Premier cycle · Collège',
+      levels: '6ème · 5ème · 4ème',
+      registrationFee: '15 000 FCFA',
+      annualTuition: '115 000 FCFA',
+      installments: '3 tranches (45 000 / 40 000 / 30 000)',
+    },
+    {
+      cycle: 'Classe d’examen · Collège',
+      levels: '3ème (Préparation BEPC)',
+      registrationFee: '15 000 FCFA',
+      annualTuition: '130 000 FCFA',
+      installments: '3 tranches (50 000 / 45 000 / 35 000)',
+      highlight: true,
+    },
+    {
+      cycle: 'Second cycle · Lycée',
+      levels: '2nde · 1ère (Séries A, B, C, D)',
+      registrationFee: '20 000 FCFA',
+      annualTuition: '145 000 FCFA',
+      installments: '3 tranches (55 000 / 50 000 / 40 000)',
+    },
+    {
+      cycle: 'Classe d’examen · Lycée',
+      levels: 'Terminale (Préparation BAC)',
+      registrationFee: '20 000 FCFA',
+      annualTuition: '165 000 FCFA',
+      installments: '3 tranches (65 000 / 55 000 / 45 000)',
+      highlight: true,
+    },
+  ] satisfies CspTuitionRow[],
+
+  enrollmentDocuments: [
+    'Copie légalisée de l’acte de naissance de l’élève',
+    'Bulletins de l’année précédente ou relevé d’examen (CEP / BEPC)',
+    '4 photos d’identité récentes sur fond blanc',
+    'Fiche d’inscription complétée au secrétariat avec le contact parent',
+  ],
+
+  testimonials: [
+    {
+      quote:
+        'Depuis que mes deux enfants sont au CSP, je suis leurs notes chaque semaine depuis mon téléphone. Quand une baisse arrive, on réagit tout de suite avec les professeurs.',
+      author: 'Mme Marthe SOSSOU',
+      context: 'Parent d’élèves en 6ème A et Terminale D',
+    },
+    {
+      quote:
+        'La discipline et la régularité des devoirs surveillés ont transformé la méthode de travail de ma fille en classe de 3ème. Elle a obtenu son BEPC avec mention.',
+      author: 'M. Éric AGBO',
+      context: 'Parent d’élève au second cycle',
+    },
+  ] satisfies CspTestimonial[],
 
   portalSteps: [
     {

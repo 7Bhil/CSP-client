@@ -463,11 +463,99 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
 
       {feedback ? <InlineAlert variant={feedback.type} message={feedback.message} /> : null}
 
-      <Card>
+      {/* Barre de progression de saisie */}
+      {(() => {
+        const activeRows = detail.rows.filter((r) => r.enrollment_status === 'active');
+        const filledCount = activeRows.filter((r) => {
+          const d = getRowDraft(r);
+          return d.isAbsent || (d.rawValue.trim() !== '' && !d.error);
+        }).length;
+        const pct = activeRows.length > 0 ? Math.round((filledCount / activeRows.length) * 100) : 0;
+        return (
+          <div className="rounded-xl border border-border bg-card px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3 text-sm">
+              <span className="font-semibold text-foreground">Progression de la saisie</span>
+              <span className="font-mono text-xs text-primary font-semibold">
+                {filledCount} / {activeRows.length} élèves ({pct}%)
+              </span>
+            </div>
+            <div className="h-2 w-full sm:w-56 overflow-hidden rounded-full bg-secondary">
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Vue mobile cartes par élève (#2) */}
+      <div className="space-y-3 sm:hidden">
+        {detail.rows.map((row) => {
+          const d = getRowDraft(row);
+          const isMissing = missingIds.includes(row.enrollment_id);
+          const rowDisabled = !isEditable || row.enrollment_status !== 'active';
+          return (
+            <Card
+              key={row.enrollment_id}
+              className={isMissing ? 'border-destructive bg-destructive-soft/30' : undefined}
+            >
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      {row.student.last_name} {row.student.first_name}
+                    </p>
+                    <p className="font-mono text-xs text-muted-foreground">
+                      {row.student.matricule}
+                      {row.enrollment_status !== 'active' ? ' · Inactif' : ''}
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={d.isAbsent}
+                      disabled={rowDisabled}
+                      onChange={(e) => updateRow(row, { isAbsent: e.target.checked })}
+                      className="h-4 w-4 rounded border-input accent-primary"
+                    />
+                    Absent
+                  </label>
+                </div>
+
+                <div>
+                  <Input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="Note /20 (ex. 14,5)"
+                    value={d.rawValue}
+                    disabled={rowDisabled || d.isAbsent}
+                    onChange={(e) => updateRow(row, { rawValue: e.target.value })}
+                    className={d.error ? 'border-destructive' : undefined}
+                  />
+                  {d.error ? <p className="mt-1 text-xs text-destructive">{d.error}</p> : null}
+                </div>
+
+                <Input
+                  type="text"
+                  placeholder="Appréciation facultative"
+                  maxLength={200}
+                  value={d.comment}
+                  disabled={rowDisabled}
+                  onChange={(e) => updateRow(row, { comment: e.target.value })}
+                />
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Vue desktop tableau avec navigation Entrée -> élève suivant */}
+      <Card className="hidden sm:block">
         <CardHeader>
           <CardTitle>Grille de saisie des notes (/20)</CardTitle>
           <CardDescription>
-            Accepte les nombres à virgule par pas de 0,25 (ex. 12,5 ou 15,75). Cochez « Absent » pour dispenser de note.
+            Accepte les nombres à virgule par pas de 0,25 (ex. 12,5 ou 15,75). Appuyez sur Entrée pour passer à l’élève suivant.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -482,7 +570,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {detail.rows.map((row) => {
+                {detail.rows.map((row, rowIdx) => {
                   const d = getRowDraft(row);
                   const isMissing = missingIds.includes(row.enrollment_id);
                   const rowDisabled = !isEditable || row.enrollment_status !== 'active';
@@ -504,10 +592,20 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
                         <Input
                           type="text"
                           inputMode="decimal"
+                          data-grade-index={rowIdx}
                           placeholder="ex. 14,5"
                           value={d.rawValue}
                           disabled={rowDisabled || d.isAbsent}
                           onChange={(e) => updateRow(row, { rawValue: e.target.value })}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              const nextInput = document.querySelector<HTMLInputElement>(
+                                `input[data-grade-index="${rowIdx + 1}"]:not([disabled])`,
+                              );
+                              nextInput?.focus();
+                            }
+                          }}
                           className={d.error ? 'border-destructive' : undefined}
                           aria-label={`Note de ${row.student.first_name} ${row.student.last_name}`}
                         />

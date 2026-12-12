@@ -15,7 +15,7 @@ import {
 import { ApiClientError } from '@/api/client';
 import { api } from '@/api/services';
 import type { Role } from '@/api/types';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import { formatDate } from '@/lib/utils';
 import { Badge, Button, FieldLabel, Input, StatusBadge } from '@/components/ui/primitives';
 import { FadeInUp } from '@/components/ui/motion';

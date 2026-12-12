@@ -1,10 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import { api } from '@/api/services';
-import { formatDate, formatDateTime } from '@/lib/utils';
-import { Badge, Button, Card, CardContent, Select, StatusBadge } from '@/components/ui/primitives';
+import { cn, formatDate, formatDateTime } from '@/lib/utils';
+import { Badge, Button, Card, CardContent, StatusBadge } from '@/components/ui/primitives';
+import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
+
+const STATUS_TABS = [
+  { id: '', label: 'Tous' },
+  { id: 'draft', label: 'Brouillons' },
+  { id: 'submitted', label: 'En attente' },
+  { id: 'confirmed', label: 'Confirmés' },
+];
 
 export function TeacherTrackingPage() {
   const [statusFilter, setStatusFilter] = useState('');
@@ -15,28 +24,43 @@ export function TeacherTrackingPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Suivi des notes publiées
+          <p className="text-xs font-medium text-primary">Espace enseignant</p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Suivi des lots d’évaluation
           </h1>
           <p className="text-sm text-muted-foreground">
-            Statut de chaque lot d’évaluation : brouillon, soumis à l’administration ou confirmé aux parents.
+            Statut de chaque lot : brouillon, soumis à la direction ou confirmé aux parents.
           </p>
         </div>
 
-        <Select
-          aria-label="Filtrer par statut"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-48"
-        >
-          <option value="">Tous les statuts</option>
-          <option value="draft">Brouillon</option>
-          <option value="submitted">En attente (soumis)</option>
-          <option value="confirmed">Confirmé</option>
-        </Select>
+        <div className="inline-grid w-full max-w-md grid-cols-4 gap-1 rounded-xl border border-border bg-card p-1">
+          {STATUS_TABS.map((tab) => {
+            const active = statusFilter === tab.id;
+            return (
+              <button
+                key={tab.id || 'all'}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={cn(
+                  'relative rounded-lg px-2 py-2 text-xs font-semibold transition-colors',
+                  active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="teacher-track-pill"
+                    transition={{ duration: 0.25, ease: CSP_EASE }}
+                    className="absolute inset-0 rounded-lg bg-primary shadow-sm"
+                  />
+                ) : null}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {isLoading ? (
@@ -62,14 +86,14 @@ export function TeacherTrackingPage() {
                   </div>
                   <p className="font-semibold text-foreground">{a.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    Date évaluation : {formatDate(a.date)}
+                    Évaluation : {formatDate(a.date)}
                     {a.submitted_at ? ` · Soumis le ${formatDateTime(a.submitted_at)}` : ''}
                     {a.confirmed_at ? ` · Confirmé le ${formatDateTime(a.confirmed_at)}` : ''}
                   </p>
                 </div>
                 <Link to={`/enseignant/saisie/${a.id}`}>
-                  <Button variant="outline" size="sm">
-                    Voir le détail
+                  <Button variant={a.status === 'draft' ? 'primary' : 'outline'} size="sm">
+                    {a.status === 'draft' ? 'Reprendre la saisie' : 'Voir le détail'}
                   </Button>
                 </Link>
               </CardContent>

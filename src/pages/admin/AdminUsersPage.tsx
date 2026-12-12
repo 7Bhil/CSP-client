@@ -148,7 +148,66 @@ export function AdminUsersPage() {
           description="Modifiez vos filtres ou créez un nouveau compte."
         />
       ) : (
-        <Card>
+        <>
+          {/* Vue mobile cartes (#3) */}
+          <div className="space-y-3 sm:hidden">
+            {usersQuery.data.data.map((u) => (
+              <Card key={u.id}>
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-foreground truncate">
+                        {u.first_name} {u.last_name}
+                      </p>
+                      <p className="font-mono text-xs text-muted-foreground">{u.login}</p>
+                    </div>
+                    <StatusBadge status={u.status} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant={u.role === 'admin' ? 'accent' : u.role === 'teacher' ? 'primary' : 'neutral'}>
+                      {roleLabels[u.role]}
+                    </Badge>
+                    <div className="flex gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          resetMutation.mutate({
+                            id: u.id,
+                            label: `${u.first_name} ${u.last_name} (${u.login})`,
+                          })
+                        }
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                        Reset
+                      </Button>
+                      {u.status === 'active' ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => suspendMutation.mutate(u.id)}
+                          aria-label="Suspendre"
+                        >
+                          <UserX className="h-4 w-4 text-destructive" />
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => reactivateMutation.mutate(u.id)}
+                          aria-label="Réactiver"
+                        >
+                          <UserCheck className="h-4 w-4 text-success" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="hidden sm:block">
           <CardContent className="p-0 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -220,6 +279,7 @@ export function AdminUsersPage() {
             </table>
           </CardContent>
         </Card>
+        </>
       )}
 
       <Modal open={createOpen} title="Nouveau compte utilisateur" onClose={() => setCreateOpen(false)}>

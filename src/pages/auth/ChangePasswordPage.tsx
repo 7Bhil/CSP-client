@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { KeyRound, LogOut } from 'lucide-react';
 import { ApiClientError } from '@/api/client';
 import { api } from '@/api/services';
-import { getHomeRouteForRole, useAuth } from '@/contexts/AuthContext';
+import { getHomeRouteForRole, useAuth } from '@/contexts/useAuth';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, FieldLabel, Input } from '@/components/ui/primitives';
 import { InlineAlert } from '@/components/ui/states';
 

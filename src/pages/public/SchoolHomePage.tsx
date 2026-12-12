@@ -17,11 +17,10 @@ import {
 } from 'lucide-react';
 import { api } from '@/api/services';
 import { CSP_DATA } from '@/data/cspData';
-import { getHomeRouteForRole, useAuth } from '@/contexts/AuthContext';
+import { getHomeRouteForRole, useAuth } from '@/contexts/useAuth';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/primitives';
 import {
-  CSP_EASE,
   CountUpValue,
   FadeInUp,
   MaskReveal,
@@ -30,6 +29,7 @@ import {
   StaggerContainer,
   StaggerItem,
 } from '@/components/ui/motion';
+import { CSP_EASE } from '@/components/ui/motionConstants';
 import { ErrorState, LoadingCards } from '@/components/ui/states';
 
 const HIGHLIGHT_ICONS = [CheckCircle2, FileText, Smartphone];

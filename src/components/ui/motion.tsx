@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useInView, useScroll, useSpring } from 'framer-motion';
-
-export const CSP_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+import { CSP_EASE } from './motionConstants';
 
 export function ScrollProgressBar() {
   const { scrollYProgress } = useScroll();

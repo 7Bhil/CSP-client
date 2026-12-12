@@ -35,7 +35,7 @@ describe('TeacherGradingPage — saisie décimale, dirty guard et modale de supp
 
     // Note hors bornes -> message d'erreur + bouton Enregistrer désactivé
     fireEvent.change(gradeInput, { target: { value: '21' } });
-    expect(screen.getByText(/comprise entre 0 et 20/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/comprise entre 0 et 20/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Enregistrer/i })).toBeDisabled();
 
     // Note décimale valide -> badge non enregistré puis sauvegarde

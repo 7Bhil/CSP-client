@@ -64,6 +64,10 @@
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
   body {
     background: hsl(0 0% 100%);
   }
@@ -76,5 +80,14 @@
     margin: 0 !important;
     padding: 0 !important;
     max-width: none !important;
+    break-inside: avoid;
+  }
+  .print-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+  .print-page-break:last-child {
+    page-break-after: auto;
+    break-after: auto;
   }
 }

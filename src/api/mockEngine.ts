@@ -519,13 +519,163 @@ export async function handleMockRequest<T>(
     return { data: summaries } as T;
   }
 
+  const buildMockBulletinsForClassroom = (
+    classroomId: number,
+    period: Period,
+    yearLabel: string,
+    viewerUserId?: number,
+  ): ChildGrades[] => {
+    const classroom = store.classrooms.find((c) => c.id === classroomId);
+    if (!classroom) return [];
+
+    const activeEnrollments = store.enrollments
+      .filter((e) => e.classroom_id === classroomId && e.status === 'active')
+      .map((e) => ({ enrollment: e, student: store.students.find((s) => s.id === e.student_id) }))
+      .filter((x): x is { enrollment: (typeof store.enrollments)[number]; student: (typeof store.students)[number] } => Boolean(x.student))
+      .sort((a, b) => `${a.student.last_name} ${a.student.first_name}`.localeCompare(`${b.student.last_name} ${b.student.first_name}`));
+
+    const raw = activeEnrollments.map(({ enrollment, student }) => {
+      const seenAt = viewerUserId ? store.parentGradeViews[`${viewerUserId}:${student.id}`] : undefined;
+      const subjectsData: ChildGrades['subjects'] = [];
+      let weightedSum = 0;
+      let totalCoeff = 0;
+      let isProvisional = period.status !== 'closed';
+
+      for (const cs of classroom.subjects ?? []) {
+        const subject = store.subjects.find((s) => s.id === cs.subject_id);
+        if (!subject) continue;
+
+        const confirmedAssessments = store.assessments.filter(
+          (a) =>
+            a.classroom_id === classroom.id &&
+            a.subject_id === subject.id &&
+            a.period_id === period.id &&
+            a.status === 'confirmed',
+        );
+
+        const grades = confirmedAssessments
+          .map((a) => {
+            const gr = store.grades.find(
+              (g) => g.assessment_id === a.id && g.enrollment_id === enrollment.id,
+            );
+            if (!gr) return null;
+            const isNew = Boolean(a.confirmed_at && (!seenAt || a.confirmed_at > seenAt));
+            return {
+              assessment_id: a.id,
+              type: a.type,
+              title: a.title,
+              date: a.date,
+              value: gr.value,
+              is_absent: gr.is_absent,
+              max: 20,
+              is_new: isNew,
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null);
+
+        const numericValues = grades
+          .filter((g) => !g.is_absent && g.value !== null)
+          .map((g) => g.value as number);
+
+        const average =
+          numericValues.length > 0
+            ? Math.round((numericValues.reduce((acc, v) => acc + v, 0) / numericValues.length) * 100) /
+              100
+            : null;
+
+        if (average !== null) {
+          weightedSum += average * cs.coefficient;
+          totalCoeff += cs.coefficient;
+        } else {
+          isProvisional = true;
+        }
+
+        subjectsData.push({
+          subject,
+          coefficient: cs.coefficient,
+          average,
+          grades,
+        });
+      }
+
+      const overallAverage =
+        totalCoeff > 0 ? Math.round((weightedSum / totalCoeff) * 100) / 100 : null;
+
+      return { student, subjectsData, overallAverage, isProvisional };
+    });
+
+    const validAverages = raw
+      .map((r) => r.overallAverage)
+      .filter((v): v is number => v !== null);
+    const totalStudents = raw.length;
+    const rankedStudents = validAverages.length;
+    const classAverage =
+      rankedStudents > 0
+        ? Math.round((validAverages.reduce((acc, v) => acc + v, 0) / rankedStudents) * 100) / 100
+        : null;
+    const highestAverage = rankedStudents > 0 ? Math.max(...validAverages) : null;
+    const lowestAverage = rankedStudents > 0 ? Math.min(...validAverages) : null;
+
+    return raw.map((item) => {
+      const rank =
+        item.overallAverage !== null
+          ? validAverages.filter((other) => other > item.overallAverage!).length + 1
+          : null;
+
+      return {
+        student: {
+          id: item.student.id,
+          first_name: item.student.first_name,
+          last_name: item.student.last_name,
+          matricule: item.student.matricule,
+          photo_url: item.student.photo_url,
+        },
+        classroom_name: classroom.name,
+        academic_year_label: yearLabel,
+        period,
+        subjects: item.subjectsData,
+        overall_average: item.overallAverage,
+        is_provisional: item.isProvisional,
+        class_stats: {
+          rank,
+          total_students: totalStudents,
+          ranked_students: rankedStudents,
+          class_average: classAverage,
+          highest_average: highestAverage,
+          lowest_average: lowestAverage,
+        },
+      };
+    });
+  };
+
+  const classroomBulletinsMatch = path.match(/^\/classrooms\/(\d+)\/bulletins$/);
+  if (method === 'GET' && classroomBulletinsMatch) {
+    assertRole(user, ['admin']);
+    const classroomId = Number(classroomBulletinsMatch[1]);
+    const classroom = store.classrooms.find((c) => c.id === classroomId);
+    if (!classroom) {
+      throw new ApiClientError(404, 'NOT_FOUND', 'Classe introuvable.');
+    }
+    const year = store.academicYears.find((y) => y.id === classroom.academic_year_id) ?? getActiveYear();
+    const period =
+      (query.period_id ? year.periods.find((p) => p.id === Number(query.period_id)) : null) ??
+      year.periods.find((p) => p.status === 'open') ??
+      year.periods[0]!;
+
+    return {
+      data: buildMockBulletinsForClassroom(classroomId, period, year.label),
+    } as T;
+  }
+
   const childGradesMatch = path.match(/^\/children\/(\d+)\/grades$/);
   if (method === 'GET' && childGradesMatch) {
-    assertRole(user, ['parent']);
+    assertRole(user, ['parent', 'admin']);
     const studentId = Number(childGradesMatch[1]);
-    const isMine = store.guardians.some((g) => g.user_id === user.id && g.student_id === studentId);
-    if (!isMine) {
-      throw new ApiClientError(404, 'NOT_FOUND', 'Ressource introuvable.');
+    if (user.role === 'parent') {
+      const isMine = store.guardians.some((g) => g.user_id === user.id && g.student_id === studentId);
+      if (!isMine) {
+        throw new ApiClientError(404, 'NOT_FOUND', 'Ressource introuvable.');
+      }
     }
 
     const activeYear = getActiveYear();
@@ -540,78 +690,21 @@ export async function handleMockRequest<T>(
       (e) => e.student_id === studentId && e.academic_year_id === year.id,
     );
     const student = store.students.find((s) => s.id === studentId)!;
-    const classroom = enrollment
-      ? store.classrooms.find((c) => c.id === enrollment.classroom_id)
-      : undefined;
 
-    const seenAt = store.parentGradeViews[`${user.id}:${studentId}`];
-    const subjectsData: ChildGrades['subjects'] = [];
-
-    let weightedSum = 0;
-    let totalCoeff = 0;
-    let isProvisional = false;
-
-    for (const cs of classroom?.subjects ?? []) {
-      const subject = store.subjects.find((s) => s.id === cs.subject_id);
-      if (!subject) continue;
-
-      const confirmedAssessments = store.assessments.filter(
-        (a) =>
-          a.classroom_id === classroom?.id &&
-          a.subject_id === subject.id &&
-          a.period_id === period.id &&
-          a.status === 'confirmed',
+    if (enrollment) {
+      const bulletins = buildMockBulletinsForClassroom(
+        enrollment.classroom_id,
+        period,
+        year.label,
+        user.id,
       );
-
-      const grades = confirmedAssessments
-        .map((a) => {
-          const gr = store.grades.find(
-            (g) => g.assessment_id === a.id && g.enrollment_id === enrollment?.id,
-          );
-          if (!gr) return null;
-          const isNew = Boolean(a.confirmed_at && (!seenAt || a.confirmed_at > seenAt));
-          return {
-            assessment_id: a.id,
-            type: a.type,
-            title: a.title,
-            date: a.date,
-            value: gr.value,
-            is_absent: gr.is_absent,
-            max: 20,
-            is_new: isNew,
-          };
-        })
-        .filter((x): x is NonNullable<typeof x> => x !== null);
-
-      const numericValues = grades
-        .filter((g) => !g.is_absent && g.value !== null)
-        .map((g) => g.value as number);
-
-      const average =
-        numericValues.length > 0
-          ? Math.round((numericValues.reduce((acc, v) => acc + v, 0) / numericValues.length) * 100) /
-            100
-          : null;
-
-      if (average !== null) {
-        weightedSum += average * cs.coefficient;
-        totalCoeff += cs.coefficient;
-      } else {
-        isProvisional = true;
+      const found = bulletins.find((b) => b.student.id === studentId);
+      if (found) {
+        return { data: found } as T;
       }
-
-      subjectsData.push({
-        subject,
-        coefficient: cs.coefficient,
-        average,
-        grades,
-      });
     }
 
-    const overallAverage =
-      totalCoeff > 0 ? Math.round((weightedSum / totalCoeff) * 100) / 100 : null;
-
-    const result: ChildGrades = {
+    const fallback: ChildGrades = {
       student: {
         id: student.id,
         first_name: student.first_name,
@@ -619,13 +712,22 @@ export async function handleMockRequest<T>(
         matricule: student.matricule,
         photo_url: student.photo_url,
       },
+      academic_year_label: year.label,
       period,
-      subjects: subjectsData,
-      overall_average: overallAverage,
-      is_provisional: isProvisional,
+      subjects: [],
+      overall_average: null,
+      is_provisional: true,
+      class_stats: {
+        rank: null,
+        total_students: 0,
+        ranked_students: 0,
+        class_average: null,
+        highest_average: null,
+        lowest_average: null,
+      },
     };
 
-    return { data: result } as T;
+    return { data: fallback } as T;
   }
 
   const childSeenMatch = path.match(/^\/children\/(\d+)\/seen$/);

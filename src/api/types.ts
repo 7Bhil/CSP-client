@@ -428,12 +428,24 @@ export interface ChildSubjectSummary {
   grades: ChildSubjectGradeItem[];
 }
 
+export interface BulletinClassStats {
+  rank: number | null;
+  total_students: number;
+  ranked_students: number;
+  class_average: number | null;
+  highest_average: number | null;
+  lowest_average: number | null;
+}
+
 export interface ChildGrades {
   student: StudentRef;
+  classroom_name?: string;
+  academic_year_label?: string;
   period: Period;
   subjects: ChildSubjectSummary[];
   overall_average: number | null;
   is_provisional: boolean;
+  class_stats?: BulletinClassStats;
 }
 
 export interface TeachingAssignmentOverview {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, Clock, Inbox, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, Card, CardContent } from './primitives';
 
@@ -115,5 +116,33 @@ export function InlineAlert({
       {title ? <p className="font-semibold">{title}</p> : null}
       <p className={title ? 'mt-0.5' : undefined}>{message}</p>
     </div>
+  );
+}
+
+export function ModuleUnavailableState({
+  moduleName,
+}: {
+  moduleName: string;
+}) {
+  return (
+    <Card className="border-accent/30">
+      <CardContent className="flex flex-col items-center justify-center py-12 px-6 text-center">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <Clock className="h-6 w-6" />
+        </div>
+        <h3 className="text-base font-semibold text-foreground">
+          {moduleName} — bientôt disponible sur ce serveur
+        </h3>
+        <p className="mt-1 max-w-md text-sm text-muted-foreground">
+          Ce module secondaire n’est pas encore activé sur l’API connectée. Il sera automatiquement
+          disponible dès son déploiement côté serveur.
+        </p>
+        <Link to="/bientot-disponible" className="mt-4">
+          <Button variant="outline" size="sm">
+            Voir la feuille de route
+          </Button>
+        </Link>
+      </CardContent>
+    </Card>
   );
 }

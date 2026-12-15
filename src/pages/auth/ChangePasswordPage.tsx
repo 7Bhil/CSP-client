@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, LogOut } from 'lucide-react';
-import { ApiClientError } from '@/api/client';
+import { formatApiError } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import { getHomeRouteForRole, useAuth } from '@/contexts/useAuth';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, FieldLabel, Input } from '@/components/ui/primitives';
@@ -40,11 +40,7 @@ export function ChangePasswordPage() {
         navigate(getHomeRouteForRole(updated.role), { replace: true });
       }
     } catch (err) {
-      if (err instanceof ApiClientError) {
-        setError(err.message);
-      } else {
-        setError('Impossible de modifier le mot de passe.');
-      }
+      setError(formatApiError(err, 'Impossible de modifier le mot de passe.'));
     } finally {
       setSubmitting(false);
     }

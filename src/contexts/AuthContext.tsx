@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getAuthToken, setAuthToken } from '@/api/client';
+import { setAuthNotice } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import type { LoginRequest, User } from '@/api/types';
 import { purgePwaCache } from '@/lib/utils';
@@ -52,6 +53,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const handleAuthEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string }>).detail;
+      if (!detail?.type) return;
+
+      if (detail.type === 'must_change_password') {
+        setUser((prev) => (prev ? { ...prev, must_change_password: true } : prev));
+        return;
+      }
+
+      if (detail.type === 'suspended') {
+        setAuthNotice(
+          'Votre compte a été suspendu. Veuillez contacter le secrétariat du Complexe Scolaire Protestant.',
+        );
+        setAuthToken(null);
+        setUser(null);
+        queryClient.clear();
+        return;
+      }
+
+      if (detail.type === 'unauthenticated') {
+        setAuthNotice('Votre session a expiré. Veuillez vous reconnecter.');
+        setAuthToken(null);
+        setUser(null);
+        queryClient.clear();
+      }
+    };
+
+    window.addEventListener('csp:auth-event', handleAuthEvent);
+    return () => window.removeEventListener('csp:auth-event', handleAuthEvent);
+  }, [queryClient]);
 
   const login = useCallback(async (payload: LoginRequest): Promise<User> => {
     const res = await api.login(payload);

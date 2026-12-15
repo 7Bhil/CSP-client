@@ -153,13 +153,37 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const retryAfterHeader = response.headers.get('Retry-After');
     const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined;
     const err = payload as ApiErrorPayload | null;
-    throw new ApiClientError(
+    const errorCode = err?.error?.code ?? 'SERVER_ERROR';
+    const errorDetails = err?.error?.details ?? null;
+    const apiErr = new ApiClientError(
       response.status,
-      err?.error?.code ?? 'SERVER_ERROR',
+      errorCode,
       err?.error?.message ?? 'Une erreur est survenue.',
-      err?.error?.details ?? null,
+      errorDetails,
       retryAfter,
     );
+
+    const isAuthRoute = path.startsWith('/auth/login') || path.startsWith('/auth/logout');
+    if (token && !isAuthRoute && typeof window !== 'undefined') {
+      if (errorCode === 'ACCOUNT_SUSPENDED') {
+        window.dispatchEvent(new CustomEvent('csp:auth-event', { detail: { type: 'suspended' } }));
+      } else if (
+        errorCode === 'MUST_CHANGE_PASSWORD' ||
+        (response.status === 403 &&
+          errorCode === 'FORBIDDEN' &&
+          errorDetails?.reason === 'MUST_CHANGE_PASSWORD')
+      ) {
+        window.dispatchEvent(
+          new CustomEvent('csp:auth-event', { detail: { type: 'must_change_password' } }),
+        );
+      } else if (response.status === 401 && errorCode === 'UNAUTHENTICATED') {
+        window.dispatchEvent(
+          new CustomEvent('csp:auth-event', { detail: { type: 'unauthenticated' } }),
+        );
+      }
+    }
+
+    throw apiErr;
   }
 
   return payload as T;

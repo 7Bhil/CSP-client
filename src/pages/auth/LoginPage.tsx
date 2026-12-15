@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
-import { ApiClientError, USE_MOCKS } from '@/api/client';
+import { USE_MOCKS } from '@/api/client';
+import { consumeAuthNotice, formatApiError } from '@/api/errorMessages';
 import { getHomeRouteForRole, useAuth } from '@/contexts/useAuth';
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, FieldLabel, Input } from '@/components/ui/primitives';
 import { InlineAlert } from '@/components/ui/states';
@@ -20,7 +21,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(() => consumeAuthNotice());
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -42,15 +43,9 @@ export function LoginPage() {
         navigate(getHomeRouteForRole(loggedUser.role), { replace: true });
       }
     } catch (err) {
-      if (err instanceof ApiClientError) {
-        if (err.code === 'TOO_MANY_REQUESTS' && err.retryAfter) {
-          setErrorMessage(`Trop de tentatives. Réessayez dans ${err.retryAfter} secondes.`);
-        } else {
-          setErrorMessage(err.message);
-        }
-      } else {
-        setErrorMessage('Une erreur inattendue est survenue. Veuillez réessayer.');
-      }
+      setErrorMessage(
+        formatApiError(err, 'Une erreur inattendue est survenue. Veuillez réessayer.'),
+      );
     } finally {
       setSubmitting(false);
     }

@@ -60,7 +60,7 @@ describe('ProtectedRoute & AuthContext (#9)', () => {
     });
   });
 
-  it('préserve le jeton lors d’une erreur MUST_CHANGE_PASSWORD au rafraîchissement', async () => {
+  it('préserve le jeton et reste sur /changer-mot-de-passe après rechargement si /auth/me renvoie MUST_CHANGE_PASSWORD', async () => {
     setAuthToken('mock-token-must-change');
     vi.spyOn(api, 'me').mockRejectedValueOnce(
       new ApiClientError(
@@ -73,9 +73,28 @@ describe('ProtectedRoute & AuthContext (#9)', () => {
 
     renderAt('/changer-mot-de-passe');
     await waitFor(() => {
-      expect(api.me).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Changement de mot de passe requis')).toBeInTheDocument();
     });
     expect(getAuthToken()).toBe('mock-token-must-change');
+  });
+
+  it('redirige vers /changer-mot-de-passe (et non /connexion) après rechargement d’une page protégée si /auth/me renvoie MUST_CHANGE_PASSWORD', async () => {
+    setAuthToken('mock-token-must-change-reload');
+    vi.spyOn(api, 'me').mockRejectedValueOnce(
+      new ApiClientError(
+        403,
+        'FORBIDDEN',
+        'Vous devez modifier votre mot de passe avant de continuer.',
+        { reason: 'MUST_CHANGE_PASSWORD' },
+      ),
+    );
+
+    renderAt('/parent');
+    await waitFor(() => {
+      expect(screen.getByText('Changement de mot de passe requis')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Connexion au portail')).not.toBeInTheDocument();
+    expect(getAuthToken()).toBe('mock-token-must-change-reload');
   });
 
   it('efface le jeton et affiche un message clair en cas de compte suspendu au rafraîchissement', async () => {

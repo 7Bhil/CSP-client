@@ -57,7 +57,7 @@ export function ChangePasswordPage() {
           />
           <h1 className="text-2xl font-bold text-foreground">Changement de mot de passe requis</h1>
           <p className="text-sm text-muted-foreground">
-            Bienvenue {user?.first_name}. Par sécurité, définissez votre mot de passe personnel avant d’accéder au portail.
+            Bienvenue{user?.first_name ? ` ${user.first_name}` : ''}. Par sécurité, définissez votre mot de passe personnel avant d’accéder au portail.
           </p>
         </div>
 

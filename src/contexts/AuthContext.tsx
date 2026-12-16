@@ -14,11 +14,13 @@ import { AuthContext, type AuthContextValue } from './useAuth';
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
+  const [mustChangePasswordPending, setMustChangePasswordPending] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(getAuthToken()));
 
   const handleMeError = useCallback((err: unknown) => {
     if (isMustChangePasswordError(err)) {
-      // Préserver la session et le jeton pour laisser l'utilisateur terminer sur /changer-mot-de-passe
+      // Préserver la session et activer le mode changement de mot de passe obligatoire même après rechargement (user === null)
+      setMustChangePasswordPending(true);
       setUser((prev) => (prev ? { ...prev, must_change_password: true } : prev));
       return;
     }
@@ -29,12 +31,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
       setAuthToken(null);
       setUser(null);
+      setMustChangePasswordPending(false);
       return;
     }
 
     if (err instanceof ApiClientError && (err.status === 401 || err.code === 'UNAUTHENTICATED')) {
       setAuthToken(null);
       setUser(null);
+      setMustChangePasswordPending(false);
     }
   }, []);
 
@@ -42,12 +46,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = getAuthToken();
     if (!token) {
       setUser(null);
+      setMustChangePasswordPending(false);
       setIsLoading(false);
       return null;
     }
     try {
       const me = await api.me();
       setUser(me);
+      setMustChangePasswordPending(Boolean(me.must_change_password));
       return me;
     } catch (err) {
       handleMeError(err);
@@ -63,7 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api
       .me()
       .then((me) => {
-        if (active) setUser(me);
+        if (active) {
+          setUser(me);
+          setMustChangePasswordPending(Boolean(me.must_change_password));
+        }
       })
       .catch((err) => {
         if (active) {
@@ -84,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!detail?.type) return;
 
       if (detail.type === 'must_change_password') {
+        setMustChangePasswordPending(true);
         setUser((prev) => (prev ? { ...prev, must_change_password: true } : prev));
         return;
       }
@@ -94,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
         setAuthToken(null);
         setUser(null);
+        setMustChangePasswordPending(false);
         queryClient.clear();
         return;
       }
@@ -102,6 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAuthNotice('Votre session a expiré. Veuillez vous reconnecter.');
         setAuthToken(null);
         setUser(null);
+        setMustChangePasswordPending(false);
         queryClient.clear();
       }
     };
@@ -114,12 +126,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await api.login(payload);
     setAuthToken(res.token);
     setUser(res.user);
+    setMustChangePasswordPending(Boolean(res.user.must_change_password));
     return res.user;
   }, []);
 
   const clearSession = useCallback(async () => {
     setAuthToken(null);
     setUser(null);
+    setMustChangePasswordPending(false);
     queryClient.clear();
     await purgePwaCache();
   }, [queryClient]);
@@ -145,8 +159,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, isLoading, login, logout, logoutAll, refreshUser }),
-    [user, isLoading, login, logout, logoutAll, refreshUser],
+    () => ({ user, isLoading, mustChangePasswordPending, login, logout, logoutAll, refreshUser }),
+    [user, isLoading, mustChangePasswordPending, login, logout, logoutAll, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

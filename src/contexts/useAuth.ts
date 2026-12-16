@@ -4,6 +4,7 @@ import type { LoginRequest, Role, User } from '@/api/types';
 export interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
+  mustChangePasswordPending: boolean;
   login: (payload: LoginRequest) => Promise<User>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;

@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { setAuthToken } from '@/api/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiClientError, getAuthToken, setAuthToken } from '@/api/client';
 import { resetMockStore } from '@/api/mockEngine';
 import { api } from '@/api/services';
 import { App } from '@/App';
@@ -46,6 +46,10 @@ describe('ProtectedRoute & AuthContext (#9)', () => {
     });
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('redirige un parent qui tente d’accéder à /admin vers son espace parent', async () => {
     const res = await api.login({ login: '+22901000005', password: 'password' });
     setAuthToken(res.token);
@@ -54,5 +58,37 @@ describe('ProtectedRoute & AuthContext (#9)', () => {
     await waitFor(() => {
       expect(screen.getByText('Suivi de vos enfants')).toBeInTheDocument();
     });
+  });
+
+  it('préserve le jeton lors d’une erreur MUST_CHANGE_PASSWORD au rafraîchissement', async () => {
+    setAuthToken('mock-token-must-change');
+    vi.spyOn(api, 'me').mockRejectedValueOnce(
+      new ApiClientError(
+        403,
+        'FORBIDDEN',
+        'Vous devez modifier votre mot de passe avant de continuer.',
+        { reason: 'MUST_CHANGE_PASSWORD' },
+      ),
+    );
+
+    renderAt('/changer-mot-de-passe');
+    await waitFor(() => {
+      expect(api.me).toHaveBeenCalledTimes(1);
+    });
+    expect(getAuthToken()).toBe('mock-token-must-change');
+  });
+
+  it('efface le jeton et affiche un message clair en cas de compte suspendu au rafraîchissement', async () => {
+    setAuthToken('mock-token-suspended');
+    vi.spyOn(api, 'me').mockRejectedValueOnce(
+      new ApiClientError(403, 'ACCOUNT_SUSPENDED', 'Votre compte est suspendu.'),
+    );
+
+    renderAt('/parent');
+    await waitFor(() => {
+      expect(screen.getByText('Connexion au portail')).toBeInTheDocument();
+    });
+    expect(getAuthToken()).toBeNull();
+    expect(screen.getByText(/compte est suspendu/i)).toBeInTheDocument();
   });
 });

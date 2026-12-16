@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getAuthToken, setAuthToken } from '@/api/client';
-import { setAuthNotice } from '@/api/errorMessages';
+import { ApiClientError, getAuthToken, setAuthToken } from '@/api/client';
+import {
+  isAccountSuspendedError,
+  isMustChangePasswordError,
+  setAuthNotice,
+} from '@/api/errorMessages';
 import { api } from '@/api/services';
 import type { LoginRequest, User } from '@/api/types';
 import { purgePwaCache } from '@/lib/utils';
@@ -11,6 +15,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(getAuthToken()));
+
+  const handleMeError = useCallback((err: unknown) => {
+    if (isMustChangePasswordError(err)) {
+      // Préserver la session et le jeton pour laisser l'utilisateur terminer sur /changer-mot-de-passe
+      setUser((prev) => (prev ? { ...prev, must_change_password: true } : prev));
+      return;
+    }
+
+    if (isAccountSuspendedError(err)) {
+      setAuthNotice(
+        'Votre compte est suspendu. Veuillez contacter le secrétariat du Complexe Scolaire Protestant.',
+      );
+      setAuthToken(null);
+      setUser(null);
+      return;
+    }
+
+    if (err instanceof ApiClientError && (err.status === 401 || err.code === 'UNAUTHENTICATED')) {
+      setAuthToken(null);
+      setUser(null);
+    }
+  }, []);
 
   const refreshUser = useCallback(async (): Promise<User | null> => {
     const token = getAuthToken();
@@ -23,14 +49,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await api.me();
       setUser(me);
       return me;
-    } catch {
-      setAuthToken(null);
-      setUser(null);
+    } catch (err) {
+      handleMeError(err);
       return null;
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [handleMeError]);
 
   useEffect(() => {
     if (!getAuthToken()) return;
@@ -40,10 +65,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((me) => {
         if (active) setUser(me);
       })
-      .catch(() => {
+      .catch((err) => {
         if (active) {
-          setAuthToken(null);
-          setUser(null);
+          handleMeError(err);
         }
       })
       .finally(() => {
@@ -52,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [handleMeError]);
 
   useEffect(() => {
     const handleAuthEvent = (event: Event) => {

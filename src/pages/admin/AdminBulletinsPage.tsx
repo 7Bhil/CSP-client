@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Eye, FileText, Printer, Search, Users } from 'lucide-react';
 import { api } from '@/api/services';
@@ -13,6 +13,7 @@ export function AdminBulletinsPage() {
   const [familyName, setFamilyName] = useState('');
   const [previewStudentId, setPreviewStudentId] = useState<number | null>(null);
   const [printMode, setPrintMode] = useState<'all' | 'single'>('all');
+  const [pendingPrint, setPendingPrint] = useState<'all' | 'single' | null>(null);
 
   const classroomsQuery = useQuery({
     queryKey: ['classrooms'],
@@ -56,17 +57,36 @@ export function AdminBulletinsPage() {
   const previewBulletin =
     filteredBulletins.find((b) => b.student.id === previewStudentId) ?? filteredBulletins[0] ?? null;
 
+  const singlePrintBulletin =
+    allBulletins.find((b) => b.student.id === previewStudentId) ?? previewBulletin;
+
   const classStats = allBulletins[0]?.class_stats;
+
+  useEffect(() => {
+    if (!pendingPrint) return;
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        window.print();
+        setPendingPrint(null);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [pendingPrint, printMode, previewStudentId]);
 
   const triggerPrintAll = () => {
     setPrintMode('all');
-    setTimeout(() => window.print(), 50);
+    setPendingPrint('all');
   };
 
   const triggerPrintSingle = (studentId: number) => {
     setPreviewStudentId(studentId);
     setPrintMode('single');
-    setTimeout(() => window.print(), 50);
+    setPendingPrint('single');
   };
 
   return (
@@ -126,10 +146,10 @@ export function AdminBulletinsPage() {
           <Button
             variant="primary"
             onClick={triggerPrintAll}
-            disabled={filteredBulletins.length === 0}
+            disabled={allBulletins.length === 0}
           >
             <Printer className="h-4 w-4" />
-            Exporter la classe ({filteredBulletins.length})
+            Exporter la classe ({allBulletins.length})
           </Button>
         </div>
       </div>
@@ -265,9 +285,9 @@ export function AdminBulletinsPage() {
         )}
       </div>
 
-      {/* Zone dédiée à l'impression PDF A4 (1 bulletin par page si export classe) */}
-      <div className="hidden print:block">
-        {(printMode === 'single' && previewBulletin ? [previewBulletin] : filteredBulletins).map(
+      {/* Zone dédiée à l'impression PDF A4 (1 bulletin par page si export classe complète) */}
+      <div className="hidden print:block" data-testid="admin-bulletins-print-area">
+        {(printMode === 'single' && singlePrintBulletin ? [singlePrintBulletin] : allBulletins).map(
           (b) => (
             <div key={b.student.id} className="print-page-break">
               <BulletinA4Sheet bulletin={b} school={schoolQuery.data} />

@@ -12,7 +12,7 @@ import {
   ShieldAlert,
   UserCheck,
 } from 'lucide-react';
-import { ApiClientError } from '@/api/client';
+import { formatApiError } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import type { Role } from '@/api/types';
 import { useAuth } from '@/contexts/useAuth';
@@ -82,7 +82,7 @@ export function ProfilePage() {
     } catch (err) {
       setFeedback({
         type: 'error',
-        message: err instanceof ApiClientError ? err.message : 'Erreur lors de la mise à jour.',
+        message: formatApiError(err, 'Erreur lors de la mise à jour du mot de passe.'),
       });
     } finally {
       setSubmitting(false);

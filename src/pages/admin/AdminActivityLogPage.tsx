@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { isEndpointUnavailableError } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import { formatDateTime } from '@/lib/utils';
 import { Badge, Card, CardContent, Input } from '@/components/ui/primitives';
-import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingList,
+  ModuleUnavailableState,
+} from '@/components/ui/states';
 
 export function AdminActivityLogPage() {
   const [search, setSearch] = useState('');
@@ -32,7 +38,11 @@ export function AdminActivityLogPage() {
       {query.isLoading ? (
         <LoadingList rows={5} />
       ) : query.isError ? (
-        <ErrorState onRetry={() => void query.refetch()} />
+        isEndpointUnavailableError(query.error) ? (
+          <ModuleUnavailableState moduleName="Journal d’activité" />
+        ) : (
+          <ErrorState onRetry={() => void query.refetch()} />
+        )
       ) : !query.data || query.data.length === 0 ? (
         <EmptyState
           title="Aucune entrée trouvée"

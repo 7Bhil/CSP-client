@@ -98,26 +98,27 @@ function ProtectedRoute({
   roles?: Role[];
   allowMustChange?: boolean;
 }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, mustChangePasswordPending } = useAuth();
+  const requiresPasswordChange = Boolean(user?.must_change_password || mustChangePasswordPending);
 
   if (isLoading) {
     return <RouteFallback />;
   }
 
-  if (!user) {
+  if (!user && !mustChangePasswordPending) {
     return <Navigate to="/connexion" replace />;
   }
 
-  if (user.must_change_password && !allowMustChange) {
+  if (requiresPasswordChange && !allowMustChange) {
     return <Navigate to="/changer-mot-de-passe" replace />;
   }
 
-  if (!user.must_change_password && allowMustChange) {
-    return <Navigate to={getHomeRouteForRole(user.role)} replace />;
+  if (!requiresPasswordChange && allowMustChange) {
+    return <Navigate to={user ? getHomeRouteForRole(user.role) : '/connexion'} replace />;
   }
 
-  if (roles && !roles.includes(user.role)) {
-    return <Navigate to={getHomeRouteForRole(user.role)} replace />;
+  if (roles && (!user || !roles.includes(user.role))) {
+    return <Navigate to={user ? getHomeRouteForRole(user.role) : '/connexion'} replace />;
   }
 
   const content = <Suspense fallback={<RouteFallback />}>{children}</Suspense>;

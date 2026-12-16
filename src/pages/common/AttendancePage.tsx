@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Plus } from 'lucide-react';
+import { isEndpointUnavailableError } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import { useAuth } from '@/contexts/useAuth';
 import { formatDate } from '@/lib/utils';
@@ -15,7 +16,13 @@ import {
   Select,
   StatusBadge,
 } from '@/components/ui/primitives';
-import { EmptyState, ErrorState, InlineAlert, LoadingList } from '@/components/ui/states';
+import {
+  EmptyState,
+  ErrorState,
+  InlineAlert,
+  LoadingList,
+  ModuleUnavailableState,
+} from '@/components/ui/states';
 
 export function AttendancePage() {
   const { user } = useAuth();
@@ -104,7 +111,11 @@ export function AttendancePage() {
       {query.isLoading ? (
         <LoadingList rows={4} />
       ) : query.isError ? (
-        <ErrorState onRetry={() => void query.refetch()} />
+        isEndpointUnavailableError(query.error) ? (
+          <ModuleUnavailableState moduleName="Suivi des absences et retards" />
+        ) : (
+          <ErrorState onRetry={() => void query.refetch()} />
+        )
       ) : !query.data || query.data.length === 0 ? (
         <EmptyState
           title="Aucun signalement"

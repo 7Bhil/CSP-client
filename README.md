@@ -1,16 +1,58 @@
-# React + Vite
+# CSP-client — Portail numérique du Complexe Scolaire Protestant
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Application web & PWA (React 19, TypeScript, Vite, Tailwind CSS, TanStack Query) de gestion des notes, bulletins scolaires A4 et suivi de scolarité pour les espaces **Parents**, **Enseignants** et **Administration**.
 
-Currently, two official plugins are available:
+## Installation
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm ci
+```
 
-## React Compiler
+## Modes d'exécution (Démonstration vs Serveur réel Laravel)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Par défaut en développement (`npm run dev`), le mode démonstration (`VITE_USE_MOCKS=true`) est actif tant qu'aucun fichier `.env.development.local` ou `.env` ne le désactive. En production (`npm run build`), les mocks sont **désactivés par défaut**.
 
-## Expanding the Oxlint configuration
+### Connecter le front au serveur réel local (`CSP-server`)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+1. **Démarrer le backend Laravel** (depuis `CSP-server`) :
+   ```bash
+   php artisan migrate:fresh --force
+   php artisan db:seed --class=DemoSchoolSeeder --force
+   php artisan storage:link
+   php artisan serve --port=8000
+   ```
+   Vérifiez que `CORS_ALLOWED_ORIGINS` dans `CSP-server/.env` inclut `http://localhost:5173`.
+
+2. **Configurer le frontend en mode serveur réel** :
+   Créez un fichier `.env.development.local` (ignoré par Git, sans impact sur `npm test`) à la racine de `CSP-client` :
+   ```env
+   VITE_API_BASE_URL=http://localhost:8000/api/v1
+   VITE_USE_MOCKS=false
+   ```
+
+3. **Lancer le frontend** :
+   ```bash
+   npm run dev
+   ```
+
+### Comptes de test (`DemoSchoolSeeder` sur le serveur réel)
+
+Mot de passe commun : `Password123!`
+
+| Profil | Identifiant (nom, email ou téléphone) | Remarque |
+| :--- | :--- | :--- |
+| **Administration** | `KOUASSI` / `admin@csp.bj` / `+22901000001` | Accès complet |
+| **Enseignant** | `HOUNSOU` / `enseignant@csp.bj` / `+22901000002` | Classes 3ème A et 6ème A |
+| **Parent** | `SOSSOU` / `parent@csp.bj` / `+22901000005` | 2 enfants (Aïcha 3ème A, Kévin 6ème A) |
+| **1ère connexion** | `+22901000006` | `must_change_password=true` (changement obligatoire) |
+| **Compte suspendu** | `suspended@example.com` | Retourne `403 ACCOUNT_SUSPENDED` |
+
+## Scripts disponibles
+
+```bash
+npm run dev        # Serveur de développement Vite (port 5173)
+npm run typecheck  # Vérification TypeScript (tsc --noEmit)
+npm run lint       # Analyse statique Oxlint
+npm test           # Suite de tests Vitest (en mode mock isolé)
+npm run build      # Compilation TypeScript + build de production
+```

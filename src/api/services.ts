@@ -194,6 +194,10 @@ export const api = {
       method: 'PUT',
       body: payload,
     }).then((r) => r.data),
+  getClassroomBulletins: (id: number, params?: { period_id?: number }) =>
+    apiRequest<DataResponse<ChildGrades[]>>(`/classrooms/${id}/bulletins`, { query: params }).then(
+      (r) => r.data,
+    ),
   getSubjects: () => apiRequest<DataResponse<Subject[]>>('/subjects').then((r) => r.data),
   createSubject: (payload: SubjectInput) =>
     apiRequest<DataResponse<Subject>>('/subjects', { method: 'POST', body: payload }).then(

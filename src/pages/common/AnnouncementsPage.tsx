@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Megaphone, Plus } from 'lucide-react';
+import { isEndpointUnavailableError } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import type { Announcement } from '@/api/types';
 import { useAuth } from '@/contexts/useAuth';
@@ -18,7 +19,12 @@ import {
   Select,
   Textarea,
 } from '@/components/ui/primitives';
-import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingList,
+  ModuleUnavailableState,
+} from '@/components/ui/states';
 
 export function AnnouncementsPage() {
   const { user } = useAuth();
@@ -70,7 +76,11 @@ export function AnnouncementsPage() {
       {query.isLoading ? (
         <LoadingList rows={3} />
       ) : query.isError ? (
-        <ErrorState onRetry={() => void query.refetch()} />
+        isEndpointUnavailableError(query.error) ? (
+          <ModuleUnavailableState moduleName="Annonces de l’école" />
+        ) : (
+          <ErrorState onRetry={() => void query.refetch()} />
+        )
       ) : !query.data || query.data.length === 0 ? (
         <EmptyState
           icon={<Megaphone className="h-6 w-6" />}

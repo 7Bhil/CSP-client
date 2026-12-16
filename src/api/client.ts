@@ -35,24 +35,50 @@ export class ApiClientError extends Error {
  *   la lecture/écriture du jeton côté JavaScript.
  */
 const TOKEN_STORAGE_KEY = 'csp_auth_token';
+let memoryToken: string | null = null;
 
-export function getAuthToken(): string | null {
+function getSafeLocalStorage(): Storage | null {
   try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (typeof window === 'undefined') return null;
+    const storage = window.localStorage;
+    if (
+      storage &&
+      typeof storage.getItem === 'function' &&
+      typeof storage.setItem === 'function' &&
+      typeof storage.removeItem === 'function'
+    ) {
+      return storage;
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
+export function getAuthToken(): string | null {
+  const storage = getSafeLocalStorage();
+  if (storage) {
+    try {
+      return storage.getItem(TOKEN_STORAGE_KEY);
+    } catch {
+      return memoryToken;
+    }
+  }
+  return memoryToken;
+}
+
 export function setAuthToken(token: string | null): void {
+  memoryToken = token;
+  const storage = getSafeLocalStorage();
+  if (!storage) return;
   try {
     if (token) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      storage.setItem(TOKEN_STORAGE_KEY, token);
     } else {
-      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+      storage.removeItem(TOKEN_STORAGE_KEY);
     }
   } catch {
-    // Stockage indisponible (navigation privée stricte)
+    // Stockage indisponible (navigation privée stricte) — fallback mémoire actif
   }
 }
 
@@ -153,13 +179,37 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     const retryAfterHeader = response.headers.get('Retry-After');
     const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined;
     const err = payload as ApiErrorPayload | null;
-    throw new ApiClientError(
+    const errorCode = err?.error?.code ?? 'SERVER_ERROR';
+    const errorDetails = err?.error?.details ?? null;
+    const apiErr = new ApiClientError(
       response.status,
-      err?.error?.code ?? 'SERVER_ERROR',
+      errorCode,
       err?.error?.message ?? 'Une erreur est survenue.',
-      err?.error?.details ?? null,
+      errorDetails,
       retryAfter,
     );
+
+    const isAuthRoute = path.startsWith('/auth/login') || path.startsWith('/auth/logout');
+    if (token && !isAuthRoute && typeof window !== 'undefined') {
+      if (errorCode === 'ACCOUNT_SUSPENDED') {
+        window.dispatchEvent(new CustomEvent('csp:auth-event', { detail: { type: 'suspended' } }));
+      } else if (
+        errorCode === 'MUST_CHANGE_PASSWORD' ||
+        (response.status === 403 &&
+          errorCode === 'FORBIDDEN' &&
+          errorDetails?.reason === 'MUST_CHANGE_PASSWORD')
+      ) {
+        window.dispatchEvent(
+          new CustomEvent('csp:auth-event', { detail: { type: 'must_change_password' } }),
+        );
+      } else if (response.status === 401 && errorCode === 'UNAUTHENTICATED') {
+        window.dispatchEvent(
+          new CustomEvent('csp:auth-event', { detail: { type: 'unauthenticated' } }),
+        );
+      }
+    }
+
+    throw apiErr;
   }
 
   return payload as T;

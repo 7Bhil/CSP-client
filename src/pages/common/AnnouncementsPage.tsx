@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Megaphone, Plus } from 'lucide-react';
-import { isEndpointUnavailableError } from '@/api/errorMessages';
+import { formatApiError, isEndpointUnavailableError } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import type { Announcement } from '@/api/types';
 import { useAuth } from '@/contexts/useAuth';
@@ -22,6 +22,7 @@ import {
 import {
   EmptyState,
   ErrorState,
+  InlineAlert,
   LoadingList,
   ModuleUnavailableState,
 } from '@/components/ui/states';
@@ -37,8 +38,10 @@ export function AnnouncementsPage() {
   const [summary, setSummary] = useState('');
   const [body, setBody] = useState('');
   const [audience, setAudience] = useState<Announcement['audience']>('all');
+  const [formError, setFormError] = useState<string | null>(null);
 
   const query = useQuery({ queryKey: ['announcements'], queryFn: api.getAnnouncements });
+  const moduleUnavailable = query.isError && isEndpointUnavailableError(query.error);
 
   const createMutation = useMutation({
     mutationFn: api.createAnnouncement,
@@ -48,6 +51,10 @@ export function AnnouncementsPage() {
       setTitle('');
       setSummary('');
       setBody('');
+      setFormError(null);
+    },
+    onError: (err) => {
+      setFormError(formatApiError(err, 'Impossible de publier l’annonce.'));
     },
   });
 
@@ -65,9 +72,15 @@ export function AnnouncementsPage() {
             Communications officielles de la direction du Complexe Scolaire Protestant.
           </p>
         </div>
-        {isAdmin ? (
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
+        {isAdmin && !moduleUnavailable ? (
+          <Button
+            variant="primary"
+            onClick={() => {
+              setFormError(null);
+              setCreateOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Publier une annonce
           </Button>
         ) : null}
@@ -126,6 +139,7 @@ export function AnnouncementsPage() {
 
       <Modal open={createOpen} title="Nouvelle annonce" onClose={() => setCreateOpen(false)}>
         <form onSubmit={handleCreate} className="space-y-4">
+          {formError ? <InlineAlert variant="error" message={formError} /> : null}
           <div>
             <FieldLabel htmlFor="ann-title" required>
               Titre
@@ -162,8 +176,8 @@ export function AnnouncementsPage() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               Annuler
             </Button>
-            <Button type="submit" variant="primary">
-              Publier
+            <Button type="submit" variant="primary" disabled={createMutation.isPending}>
+              {createMutation.isPending ? 'Publication…' : 'Publier'}
             </Button>
           </div>
         </form>

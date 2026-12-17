@@ -76,25 +76,41 @@ export function BulletinA4Sheet({
           </div>
         </header>
 
-        {/* Identité élève */}
-        <div className="grid gap-4 rounded-xl border border-border bg-background p-4 sm:grid-cols-4 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground">Nom de famille</p>
-            <p className="mt-0.5 font-semibold text-foreground">{bulletin.student.last_name}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Prénoms</p>
-            <p className="mt-0.5 font-semibold text-foreground">{bulletin.student.first_name}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Matricule</p>
-            <p className="mt-0.5 font-mono text-xs font-semibold text-foreground">
-              {bulletin.student.matricule}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Classe</p>
-            <p className="mt-0.5 font-semibold text-primary">{resolvedClassroom}</p>
+        {/* Identité élève (photo + nom, prénoms, matricule, classe — Section 7 du brief) */}
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-background p-4 sm:flex-row sm:items-center text-sm">
+          {bulletin.student.photo_url ? (
+            <img
+              src={bulletin.student.photo_url}
+              alt={`Photo de ${bulletin.student.first_name} ${bulletin.student.last_name}`}
+              className="h-14 w-14 shrink-0 rounded-xl object-cover outline outline-1 -outline-offset-1 outline-black/10"
+            />
+          ) : (
+            <div
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-primary-soft font-mono text-base font-semibold text-primary"
+              aria-hidden="true"
+            >
+              {`${bulletin.student.first_name[0] ?? ''}${bulletin.student.last_name[0] ?? ''}`}
+            </div>
+          )}
+          <div className="grid flex-1 gap-4 sm:grid-cols-4">
+            <div>
+              <p className="text-xs text-muted-foreground">Nom de famille</p>
+              <p className="mt-0.5 font-semibold text-foreground">{bulletin.student.last_name}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Prénoms</p>
+              <p className="mt-0.5 font-semibold text-foreground">{bulletin.student.first_name}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Matricule</p>
+              <p className="mt-0.5 font-mono text-xs font-semibold text-foreground">
+                {bulletin.student.matricule}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">Classe</p>
+              <p className="mt-0.5 font-semibold text-primary">{resolvedClassroom}</p>
+            </div>
           </div>
         </div>
 

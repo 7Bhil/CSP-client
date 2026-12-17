@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { Role } from '@/api/types';
 import { AppShell } from '@/components/layout/AppShell';
 import { LoadingCards } from '@/components/ui/states';
@@ -125,9 +125,49 @@ function ProtectedRoute({
   return allowMustChange ? content : <AppShell>{content}</AppShell>;
 }
 
+const ROUTE_TITLES: Array<{ match: (path: string) => boolean; title: string }> = [
+  { match: (p) => p === '/', title: 'Complexe Scolaire Protestant — Portail des notes' },
+  { match: (p) => p === '/connexion', title: 'Connexion — Complexe Scolaire Protestant' },
+  { match: (p) => p === '/mot-de-passe-oublie', title: 'Mot de passe oublié — CSP' },
+  { match: (p) => p === '/changer-mot-de-passe', title: 'Changement de mot de passe — CSP' },
+  { match: (p) => p === '/profil', title: 'Mon profil — CSP' },
+  { match: (p) => p === '/notifications', title: 'Notifications — CSP' },
+  { match: (p) => p === '/bientot-disponible', title: 'Bientôt disponible — CSP' },
+  { match: (p) => p === '/parent', title: 'Espace Parent — CSP' },
+  { match: (p) => p.startsWith('/parent/notes'), title: 'Notes par matière — Espace Parent · CSP' },
+  { match: (p) => p.startsWith('/parent/bulletins'), title: 'Bulletins scolaires A4 — Espace Parent · CSP' },
+  { match: (p) => p.startsWith('/parent/absences'), title: 'Absences et retards — Espace Parent · CSP' },
+  { match: (p) => p.startsWith('/parent/annonces'), title: 'Annonces — Espace Parent · CSP' },
+  { match: (p) => p === '/enseignant', title: 'Tableau de bord Enseignant — CSP' },
+  { match: (p) => p.startsWith('/enseignant/saisie'), title: 'Saisie des notes — Enseignant · CSP' },
+  { match: (p) => p.startsWith('/enseignant/suivi'), title: 'Suivi des lots — Enseignant · CSP' },
+  { match: (p) => p.startsWith('/enseignant/absences'), title: 'Absences — Enseignant · CSP' },
+  { match: (p) => p === '/admin', title: 'Tableau de bord Administration — CSP' },
+  { match: (p) => p.startsWith('/admin/controle-notes'), title: 'Contrôle des notes — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/bulletins'), title: 'Bulletins A4 — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/annees'), title: 'Années et trimestres — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/classes'), title: 'Classes et matières — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/utilisateurs'), title: 'Utilisateurs — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/eleves'), title: 'Élèves et inscriptions — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/absences'), title: 'Absences à valider — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/annonces'), title: 'Annonces — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/ecole'), title: 'Page école — Administration · CSP' },
+  { match: (p) => p.startsWith('/admin/journal'), title: 'Journal d’activité — Administration · CSP' },
+];
+
+function RouteTitleSync() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const matched = ROUTE_TITLES.find((r) => r.match(pathname));
+    document.title = matched?.title ?? 'Complexe Scolaire Protestant — Portail des notes';
+  }, [pathname]);
+  return null;
+}
+
 export function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
+      <RouteTitleSync />
       <Routes>
         {/* Routes publiques */}
         <Route path="/" element={<SchoolHomePage />} />
@@ -162,7 +202,7 @@ export function App() {
         <Route
           path="/bientot-disponible"
           element={
-            <ProtectedRoute roles={['parent', 'admin']}>
+            <ProtectedRoute roles={['parent', 'teacher', 'admin']}>
               <ComingSoonPage />
             </ProtectedRoute>
           }

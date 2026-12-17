@@ -17,7 +17,7 @@ import { api } from '@/api/services';
 import type { Role } from '@/api/types';
 import { useAuth } from '@/contexts/useAuth';
 import { formatDate } from '@/lib/utils';
-import { Badge, Button, FieldLabel, Input, StatusBadge } from '@/components/ui/primitives';
+import { Badge, Button, FieldLabel, Input, Modal, StatusBadge } from '@/components/ui/primitives';
 import { FadeInUp } from '@/components/ui/motion';
 import { InlineAlert } from '@/components/ui/states';
 
@@ -38,6 +38,7 @@ export function ProfilePage() {
   const [showNew, setShowNew] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loggingOut, setLoggingOut] = useState<'single' | 'all' | null>(null);
+  const [confirmLogoutAllOpen, setConfirmLogoutAllOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null,
   );
@@ -193,19 +194,19 @@ export function ProfilePage() {
                   onClick={() => void handleLogoutSingle()}
                   disabled={loggingOut !== null}
                 >
-                  <LogOut className="h-4 w-4 text-foreground" strokeWidth={1.75} />
-                  {loggingOut === 'single' ? 'Déconnexion...' : 'Se déconnecter de cet appareil'}
+                  <LogOut className="h-4 w-4 text-foreground" strokeWidth={1.75} aria-hidden="true" />
+                  {loggingOut === 'single' ? 'Déconnexion…' : 'Se déconnecter de cet appareil'}
                 </Button>
 
                 <Button
                   variant="destructive"
                   size="lg"
                   className="w-full justify-start"
-                  onClick={() => void handleLogoutAll()}
+                  onClick={() => setConfirmLogoutAllOpen(true)}
                   disabled={loggingOut !== null}
                 >
-                  <ShieldAlert className="h-4 w-4" strokeWidth={1.75} />
-                  {loggingOut === 'all' ? 'Révocation...' : 'Déconnecter tous mes appareils'}
+                  <ShieldAlert className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  {loggingOut === 'all' ? 'Révocation…' : 'Déconnecter tous mes appareils'}
                 </Button>
               </div>
             </section>
@@ -239,16 +240,20 @@ export function ProfilePage() {
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     disabled={submitting}
-                    className="pr-10"
+                    className="pr-11"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowCurrent((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    aria-label={showCurrent ? 'Masquer' : 'Afficher'}
+                    className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                    aria-label={
+                      showCurrent
+                        ? 'Masquer le mot de passe actuel'
+                        : 'Afficher le mot de passe actuel'
+                    }
                   >
-                    {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showCurrent ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -267,16 +272,20 @@ export function ProfilePage() {
                       onChange={(e) => setNewPassword(e.target.value)}
                       disabled={submitting}
                       minLength={8}
-                      className="pr-10"
+                      className="pr-11"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowNew((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      aria-label={showNew ? 'Masquer' : 'Afficher'}
+                      className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                      aria-label={
+                        showNew
+                          ? 'Masquer le nouveau mot de passe'
+                          : 'Afficher le nouveau mot de passe'
+                      }
                     >
-                      {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showNew ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                     </button>
                   </div>
                 </div>
@@ -330,14 +339,37 @@ export function ProfilePage() {
                   className="w-full sm:w-auto"
                   disabled={submitting}
                 >
-                  <KeyRound className="h-4 w-4" strokeWidth={1.75} />
-                  {submitting ? 'Mise à jour...' : 'Enregistrer le nouveau mot de passe'}
+                  <KeyRound className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  {submitting ? 'Mise à jour…' : 'Enregistrer le nouveau mot de passe'}
                 </Button>
               </div>
             </form>
           </section>
         </FadeInUp>
       </div>
+
+      <Modal
+        open={confirmLogoutAllOpen}
+        title="Déconnecter tous vos appareils ?"
+        description="Toutes vos sessions ouvertes sur vos téléphones et ordinateurs seront révoquées immédiatement, y compris celle-ci."
+        onClose={() => setConfirmLogoutAllOpen(false)}
+      >
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setConfirmLogoutAllOpen(false)}>
+            Annuler
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={loggingOut !== null}
+            onClick={() => {
+              setConfirmLogoutAllOpen(false);
+              void handleLogoutAll();
+            }}
+          >
+            {loggingOut === 'all' ? 'Révocation…' : 'Confirmer la déconnexion'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

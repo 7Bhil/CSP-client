@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRight,
   Award,
@@ -19,7 +19,7 @@ import { api } from '@/api/services';
 import { CSP_DATA } from '@/data/cspData';
 import { getHomeRouteForRole, useAuth } from '@/contexts/useAuth';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/primitives';
+import { buttonClasses } from '@/components/ui/buttonStyles';
 import {
   CountUpValue,
   FadeInUp,
@@ -52,6 +52,7 @@ function getCycleInfo(levelName: string): { cycle: string; exam: string } {
 
 export function SchoolHomePage() {
   const { user } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
   const [previewIdx, setPreviewIdx] = useState(0);
   const [activeLevelIdx, setActiveLevelIdx] = useState(6);
   const heroSectionRef = useRef<HTMLElement | null>(null);
@@ -81,7 +82,7 @@ export function SchoolHomePage() {
   const cycleInfo = getCycleInfo(selectedLevel);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-dvh bg-background text-foreground flex flex-col">
       {/* Barre de progression de lecture au scroll */}
       <ScrollProgressBar />
 
@@ -117,13 +118,12 @@ export function SchoolHomePage() {
             </a>
           </nav>
 
-          <Link to={ctaTarget}>
-            <motion.div whileHover={{ y: -1 }} whileTap={{ scale: 0.98 }}>
-              <Button variant="primary" size="md">
-                {ctaLabel}
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-              </Button>
-            </motion.div>
+          <Link
+            to={ctaTarget}
+            className={buttonClasses({ variant: 'primary', size: 'md' })}
+          >
+            {ctaLabel}
+            <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
         </div>
       </header>
@@ -245,13 +245,16 @@ export function SchoolHomePage() {
                       transition={{ duration: 0.6, delay: 0.28, ease: CSP_EASE }}
                       className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 pt-1"
                     >
-                      <Link to={ctaTarget} className="w-full sm:w-auto">
-                        <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
-                          <Button variant="primary" size="lg" className="w-full sm:w-auto justify-center">
-                            {user ? 'Accéder à mon espace' : 'Accéder au portail des notes'}
-                            <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-                          </Button>
-                        </motion.div>
+                      <Link
+                        to={ctaTarget}
+                        className={buttonClasses({
+                          variant: 'primary',
+                          size: 'lg',
+                          className: 'w-full sm:w-auto justify-center',
+                        })}
+                      >
+                        {user ? 'Accéder à mon espace' : 'Accéder au portail des notes'}
+                        <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       </Link>
                       <a
                         href="#localisation"
@@ -300,8 +303,8 @@ export function SchoolHomePage() {
                           src={heroImage}
                           alt={CSP_DATA.heroCaption}
                           fetchPriority="high"
-                          style={{ scale: heroImageScale, y: heroImageY }}
-                          className="aspect-[4/3] sm:aspect-[16/10] w-full object-cover object-center will-change-transform"
+                          style={prefersReducedMotion ? undefined : { scale: heroImageScale, y: heroImageY }}
+                          className="aspect-[4/3] sm:aspect-[16/10] w-full object-cover object-center"
                         />
                         {/* Badge mobile discret sur la photo */}
                         <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full border border-border/80 bg-card/95 px-3 py-1 text-[11px] font-semibold text-primary shadow-sm backdrop-blur-sm lg:hidden">
@@ -411,11 +414,12 @@ export function SchoolHomePage() {
 
                   {school.contact.phones[0] ? (
                     <FadeInUp delay={0.12}>
-                      <a href={`tel:${school.contact.phones[0].replace(/\s+/g, '')}`}>
-                        <Button variant="primary" size="md">
-                          <Phone className="h-4 w-4" strokeWidth={1.75} />
-                          Inscrire mon enfant
-                        </Button>
+                      <a
+                        href={`tel:${school.contact.phones[0].replace(/\s+/g, '')}`}
+                        className={buttonClasses({ variant: 'primary', size: 'md' })}
+                      >
+                        <Phone className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        Inscrire mon enfant
                       </a>
                     </FadeInUp>
                   ) : null}
@@ -575,13 +579,14 @@ export function SchoolHomePage() {
                             <button
                               key={st.id}
                               type="button"
+                              aria-pressed={active}
                               onClick={() => setPreviewIdx(idx)}
                               className="relative flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors"
                             >
                               {active ? (
                                 <motion.span
                                   layoutId="preview-student-pill"
-                                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                                  transition={{ type: 'spring', duration: 0.35, bounce: 0 }}
                                   className="absolute inset-0 rounded-lg bg-primary shadow-sm"
                                 />
                               ) : null}
@@ -600,7 +605,7 @@ export function SchoolHomePage() {
                         })}
                       </div>
 
-                      <AnimatePresence mode="wait">
+                      <AnimatePresence mode="wait" initial={false}>
                         <motion.div
                           key={previewStudent.id}
                           initial={{ opacity: 0, y: 12 }}
@@ -777,6 +782,7 @@ export function SchoolHomePage() {
                           <button
                             key={lvl}
                             type="button"
+                            aria-pressed={isSelected}
                             onClick={() => setActiveLevelIdx(idx)}
                             onMouseEnter={() => setActiveLevelIdx(idx)}
                             className="relative rounded-xl px-3 py-3 text-center text-sm font-semibold transition-colors"
@@ -784,7 +790,7 @@ export function SchoolHomePage() {
                             {isSelected ? (
                               <motion.span
                                 layoutId="landing-level-pill"
-                                transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                                transition={{ type: 'spring', duration: 0.35, bounce: 0 }}
                                 className="absolute inset-0 rounded-xl bg-primary shadow-sm"
                               />
                             ) : null}
@@ -803,7 +809,7 @@ export function SchoolHomePage() {
                       })}
                     </div>
 
-                    <AnimatePresence mode="wait">
+                    <AnimatePresence mode="wait" initial={false}>
                       <motion.div
                         key={selectedLevel}
                         initial={{ opacity: 0, y: 6 }}
@@ -974,17 +980,17 @@ export function SchoolHomePage() {
                   href={CSP_DATA.location.mapsQueryUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  className={buttonClasses({ variant: 'accent', size: 'sm' })}
                 >
-                  <Button variant="accent" size="sm">
-                    <MapPin className="h-4 w-4" strokeWidth={1.75} />
-                    Ouvrir dans Google Maps
-                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </Button>
+                  <MapPin className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  Ouvrir dans Google Maps
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </a>
-                <Link to={ctaTarget}>
-                  <Button variant="outline" size="sm">
-                    {ctaLabel}
-                  </Button>
+                <Link
+                  to={ctaTarget}
+                  className={buttonClasses({ variant: 'outline', size: 'sm' })}
+                >
+                  {ctaLabel}
                 </Link>
               </div>
             </FadeInUp>

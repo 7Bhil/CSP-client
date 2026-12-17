@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, RotateCcw, Save } from 'lucide-react';
 import { ApiClientError } from '@/api/client';
 import { api } from '@/api/services';
 import { formatDate, formatGrade, parseGradeInput } from '@/lib/utils';
+import { buttonClasses } from '@/components/ui/buttonStyles';
 import {
   Badge,
   Button,
@@ -82,10 +83,14 @@ function AdminAssessmentQueue() {
                     {a.progress.filled}/{a.progress.expected} notes
                   </p>
                 </div>
-                <Link to={`/admin/controle-notes/${a.id}`}>
-                  <Button variant={a.status === 'submitted' ? 'primary' : 'outline'} size="sm">
-                    {a.status === 'submitted' ? 'Contrôler et confirmer' : 'Consulter'}
-                  </Button>
+                <Link
+                  to={`/admin/controle-notes/${a.id}`}
+                  className={buttonClasses({
+                    variant: a.status === 'submitted' ? 'primary' : 'outline',
+                    size: 'sm',
+                  })}
+                >
+                  {a.status === 'submitted' ? 'Contrôler et confirmer' : 'Consulter'}
                 </Link>
               </CardContent>
             </Card>
@@ -340,25 +345,36 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
                         <Input
                           type="text"
                           inputMode="decimal"
+                          aria-label={`Note de ${row.student.first_name} ${row.student.last_name}`}
+                          aria-invalid={Boolean(e.error) || undefined}
+                          aria-describedby={e.error ? `admin-grade-err-${row.enrollment_id}` : undefined}
                           value={e.rawValue}
                           disabled={disabled || e.isAbsent}
                           onChange={(ev) => updateRow(row, { rawValue: ev.target.value })}
                           className={e.error ? 'border-destructive' : undefined}
                         />
-                        {e.error ? <p className="mt-1 text-xs text-destructive">{e.error}</p> : null}
+                        {e.error ? (
+                          <p id={`admin-grade-err-${row.enrollment_id}`} className="mt-1 text-xs text-destructive">
+                            {e.error}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <input
-                          type="checkbox"
-                          checked={e.isAbsent}
-                          disabled={disabled}
-                          onChange={(ev) => updateRow(row, { isAbsent: ev.target.checked })}
-                          className="h-4 w-4 accent-primary"
-                        />
+                        <label className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md">
+                          <input
+                            type="checkbox"
+                            checked={e.isAbsent}
+                            disabled={disabled}
+                            onChange={(ev) => updateRow(row, { isAbsent: ev.target.checked })}
+                            aria-label={`Absent pour ${row.student.first_name} ${row.student.last_name}`}
+                            className="h-4 w-4 accent-primary"
+                          />
+                        </label>
                       </td>
                       <td className="py-3 px-4">
                         <Input
                           type="text"
+                          aria-label={`Appréciation pour ${row.student.first_name} ${row.student.last_name}`}
                           value={e.comment}
                           disabled={disabled}
                           onChange={(ev) => updateRow(row, { comment: ev.target.value })}
@@ -388,7 +404,7 @@ function AdminAssessmentDetailView({ assessmentId }: { assessmentId: number }) {
             disabled={confirmMutation.isPending}
             onClick={() => confirmMutation.mutate()}
           >
-            {confirmMutation.isPending ? 'Publication...' : 'Confirmer la publication'}
+            {confirmMutation.isPending ? 'Publication…' : 'Confirmer la publication'}
           </Button>
         </div>
       </Modal>

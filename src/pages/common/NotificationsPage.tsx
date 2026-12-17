@@ -125,6 +125,7 @@ export function NotificationsPage() {
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setFilter(tab.id)}
                 className={cn(
                   'relative rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
@@ -169,8 +170,8 @@ export function NotificationsPage() {
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-          <AnimatePresence initial={false}>
-            <div className="divide-y divide-border">
+          <div className="divide-y divide-border">
+            <AnimatePresence initial={false}>
               {data.data.map((item) => {
                 const isUnread = !item.read_at;
                 const meta = notificationMeta[item.type] ?? {
@@ -228,7 +229,7 @@ export function NotificationsPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 pl-13 sm:pl-0 shrink-0">
+                    <div className="flex items-center gap-2 pl-14 sm:pl-0 shrink-0">
                       {isUnread ? (
                         <Button
                           variant="ghost"
@@ -255,8 +256,8 @@ export function NotificationsPage() {
                   </motion.div>
                 );
               })}
-            </div>
-          </AnimatePresence>
+            </AnimatePresence>
+          </div>
         </div>
       )}
     </div>

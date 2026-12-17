@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
@@ -9,29 +10,12 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { cn } from '@/lib/utils';
-
-type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'outline' | 'ghost' | 'destructive';
-type ButtonSize = 'sm' | 'md' | 'lg';
+import { buttonClasses, type ButtonSize, type ButtonVariant } from './buttonStyles';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
 }
-
-const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm',
-  accent: 'bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm',
-  secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-  outline: 'border border-border bg-card text-foreground hover:bg-secondary/60',
-  ghost: 'text-foreground hover:bg-secondary/70',
-  destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm',
-};
-
-const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3 text-xs font-medium rounded-md',
-  md: 'h-10 px-4 text-sm font-medium rounded-lg',
-  lg: 'h-12 px-5 text-sm font-semibold rounded-lg',
-};
 
 export function Button({
   className,
@@ -43,12 +27,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(
-        'inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50',
-        variantClasses[variant],
-        sizeClasses[size],
-        className,
-      )}
+      className={buttonClasses({ variant, size, className })}
       {...props}
     />
   );
@@ -147,7 +126,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        'flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
+        'flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
@@ -159,7 +138,7 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   return (
     <select
       className={cn(
-        'flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-50',
+        'flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-base sm:text-sm text-foreground disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
@@ -173,7 +152,7 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
   return (
     <textarea
       className={cn(
-        'flex min-h-[88px] w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
+        'flex min-h-[88px] w-full rounded-lg border border-input bg-card px-3 py-2 text-base sm:text-sm text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
@@ -216,11 +195,15 @@ export function Modal({
 }) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     if (!open) return;
 
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
     const dialogEl = dialogRef.current;
     const focusables = dialogEl ? Array.from(dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) : [];
@@ -255,6 +238,7 @@ export function Modal({
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
       previousFocusRef.current?.focus();
     };
   }, [open, onClose]);
@@ -271,19 +255,24 @@ export function Modal({
       }}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-lg rounded-xl border border-border bg-card shadow-lg max-h-[90vh] overflow-y-auto focus:outline-none"
+        className="w-full max-w-lg rounded-xl border border-border bg-card shadow-lg max-h-[90dvh] overflow-y-auto overscroll-contain focus:outline-none"
       >
         <div className="flex items-start justify-between gap-4 border-b border-border p-5">
           <div>
-            <h2 id="modal-title" className="text-lg font-semibold text-foreground">
+            <h2 id={titleId} className="text-lg font-semibold text-foreground">
               {title}
             </h2>
-            {description ? <p className="text-sm text-muted-foreground mt-0.5">{description}</p> : null}
+            {description ? (
+              <p id={descriptionId} className="text-sm text-muted-foreground mt-0.5">
+                {description}
+              </p>
+            ) : null}
           </div>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Fermer">
             Fermer

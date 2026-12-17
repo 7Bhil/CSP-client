@@ -38,6 +38,10 @@ export function ChangePasswordPage() {
       const updated = await refreshUser();
       if (updated) {
         navigate(getHomeRouteForRole(updated.role), { replace: true });
+      } else {
+        setError(
+          'Mot de passe mis à jour, mais impossible de charger votre profil. Veuillez actualiser la page.',
+        );
       }
     } catch (err) {
       setError(formatApiError(err, 'Impossible de modifier le mot de passe.'));
@@ -47,7 +51,7 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-8">
+    <div className="min-h-dvh bg-background flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-md space-y-5">
         <div className="text-center space-y-2">
           <img
@@ -76,7 +80,9 @@ export function ChangePasswordPage() {
                 </FieldLabel>
                 <Input
                   id="current-password"
+                  name="current-password"
                   type="password"
+                  autoComplete="current-password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   disabled={submitting}
@@ -90,7 +96,9 @@ export function ChangePasswordPage() {
                 </FieldLabel>
                 <Input
                   id="new-password"
+                  name="new-password"
                   type="password"
+                  autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   disabled={submitting}
@@ -105,7 +113,9 @@ export function ChangePasswordPage() {
                 </FieldLabel>
                 <Input
                   id="confirm-password"
+                  name="confirm-password"
                   type="password"
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   disabled={submitting}
@@ -115,8 +125,8 @@ export function ChangePasswordPage() {
               </div>
 
               <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
-                <KeyRound className="h-4 w-4" />
-                {submitting ? 'Enregistrement...' : 'Valider et accéder à mon espace'}
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                {submitting ? 'Enregistrement…' : 'Valider et accéder à mon espace'}
               </Button>
             </form>
           </CardContent>

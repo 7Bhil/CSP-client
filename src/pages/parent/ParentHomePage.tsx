@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -11,9 +11,11 @@ import {
   GraduationCap,
   Megaphone,
 } from 'lucide-react';
+import { isEndpointUnavailableError } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import { cn, formatDate, formatGrade, getAppreciation } from '@/lib/utils';
-import { Badge, Button, StatusBadge } from '@/components/ui/primitives';
+import { buttonClasses } from '@/components/ui/buttonStyles';
+import { Badge, StatusBadge } from '@/components/ui/primitives';
 import { FadeInUp, StaggerContainer, StaggerItem } from '@/components/ui/motion';
 import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingCards, LoadingList } from '@/components/ui/states';
@@ -26,6 +28,7 @@ const evalTypeLabels = {
 
 export function ParentHomePage() {
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const childrenQuery = useQuery({
     queryKey: ['my-children'],
@@ -82,6 +85,27 @@ export function ParentHomePage() {
   ).length;
   const totalSubjectsCount = gradesQuery.data?.subjects.length ?? 0;
   const latestAnnouncement = announcementsQuery.data?.[0];
+  const attendanceUnavailable =
+    attendanceQuery.isError && isEndpointUnavailableError(attendanceQuery.error);
+  const announcementsUnavailable =
+    announcementsQuery.isError && isEndpointUnavailableError(announcementsQuery.error);
+
+  const handleChildTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const list = childrenQuery.data ?? [];
+    if (list.length <= 1) return;
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % list.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + list.length) % list.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = list.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const target = list[nextIndex];
+    if (target) {
+      setSelectedStudentId(target.student.id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -108,16 +132,21 @@ export function ParentHomePage() {
           role="tablist"
           aria-label="Sélectionner un enfant"
         >
-          {childrenQuery.data.map((child) => {
+          {childrenQuery.data.map((child, idx) => {
             const isSelected = child.student.id === activeChild.student.id;
             const initials = `${child.student.first_name[0] ?? ''}${child.student.last_name[0] ?? ''}`;
             return (
               <button
                 key={child.student.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
                 onClick={() => setSelectedStudentId(child.student.id)}
+                onKeyDown={(e) => handleChildTabKeyDown(e, idx)}
                 className={cn(
                   'relative flex shrink-0 items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors',
                   isSelected
@@ -174,7 +203,7 @@ export function ParentHomePage() {
       </FadeInUp>
 
       {/* Contenu animé par enfant sélectionné */}
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={activeChild.student.id}
           initial={{ opacity: 0, y: 12 }}
@@ -214,33 +243,35 @@ export function ParentHomePage() {
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
                     <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: overall !== null ? `${(overall / 20) * 100}%` : '0%' }}
-                      transition={{ duration: 0.65, ease: CSP_EASE }}
-                      className="h-full rounded-full bg-primary"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: overall !== null ? Math.min(1, Math.max(0, overall / 20)) : 0 }}
+                      transition={{ duration: 0.55, ease: CSP_EASE }}
+                      className="h-full w-full origin-left rounded-full bg-primary"
                     />
                   </div>
                 </div>
               </div>
 
               <div className="lg:col-span-5 flex flex-col gap-2.5 sm:flex-row lg:flex-col">
-                <Link to={`/parent/notes?student=${activeChild.student.id}`} className="w-full">
-                  <Button variant="primary" size="lg" className="w-full justify-between">
-                    <span className="inline-flex items-center gap-2">
-                      <BookOpen className="h-4 w-4" strokeWidth={1.75} />
-                      Consulter toutes les notes
-                    </span>
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-                  </Button>
+                <Link
+                  to={`/parent/notes?student=${activeChild.student.id}`}
+                  className={buttonClasses({ variant: 'primary', size: 'lg', className: 'w-full justify-between' })}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <BookOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    Consulter toutes les notes
+                  </span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </Link>
-                <Link to={`/parent/bulletins?student=${activeChild.student.id}`} className="w-full">
-                  <Button variant="outline" size="lg" className="w-full justify-between">
-                    <span className="inline-flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-accent" strokeWidth={1.75} />
-                      Bulletin officiel A4 (PDF)
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-                  </Button>
+                <Link
+                  to={`/parent/bulletins?student=${activeChild.student.id}`}
+                  className={buttonClasses({ variant: 'outline', size: 'lg', className: 'w-full justify-between' })}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+                    Bulletin officiel A4 (PDF)
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -299,10 +330,10 @@ export function ParentHomePage() {
                           {!item.is_absent && item.value !== null ? (
                             <div className="h-1 w-full max-w-[200px] overflow-hidden rounded-full bg-secondary">
                               <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${(item.value / 20) * 100}%` }}
-                                transition={{ duration: 0.5, ease: CSP_EASE }}
-                                className="h-full rounded-full bg-primary"
+                                initial={{ scaleX: 0 }}
+                                animate={{ scaleX: Math.min(1, Math.max(0, item.value / 20)) }}
+                                transition={{ duration: 0.45, ease: CSP_EASE }}
+                                className="h-full w-full origin-left rounded-full bg-primary"
                               />
                             </div>
                           ) : null}
@@ -344,7 +375,11 @@ export function ParentHomePage() {
                 </Link>
               </div>
 
-              {attendanceQuery.data && attendanceQuery.data.length > 0 ? (
+              {attendanceUnavailable ? (
+                <div className="rounded-xl border border-dashed border-accent/30 bg-accent-soft/30 p-4 text-sm text-muted-foreground">
+                  Le suivi des absences et retards sera bientôt disponible sur ce serveur.
+                </div>
+              ) : attendanceQuery.data && attendanceQuery.data.length > 0 ? (
                 <div className="space-y-2.5">
                   {attendanceQuery.data.slice(0, 3).map((rec) => (
                     <div
@@ -384,7 +419,11 @@ export function ParentHomePage() {
                 </Link>
               </div>
 
-              {latestAnnouncement ? (
+              {announcementsUnavailable ? (
+                <div className="rounded-xl border border-dashed border-accent/30 bg-accent-soft/30 p-4 text-sm text-muted-foreground">
+                  Les annonces de la direction seront bientôt disponibles sur ce serveur.
+                </div>
+              ) : latestAnnouncement ? (
                 <div className="rounded-xl border border-border bg-background p-4 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-semibold text-foreground">

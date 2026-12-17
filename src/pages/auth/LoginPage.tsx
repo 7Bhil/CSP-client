@@ -52,7 +52,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center px-4 py-8">
+    <div className="min-h-dvh bg-background flex flex-col justify-center px-4 py-8">
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="text-center space-y-3">
           <Link
@@ -101,6 +101,7 @@ export function LoginPage() {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   disabled={submitting}
+                  aria-invalid={Boolean(errorMessage) || undefined}
                 />
               </div>
 
@@ -126,22 +127,23 @@ export function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={submitting}
-                    className="pr-10"
+                    aria-invalid={Boolean(errorMessage) || undefined}
+                    className="pr-11"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
                     aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
 
               <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
-                <Lock className="h-4 w-4" />
-                {submitting ? 'Connexion en cours...' : 'Se connecter'}
+                <Lock className="h-4 w-4" aria-hidden="true" />
+                {submitting ? 'Connexion en cours…' : 'Se connecter'}
               </Button>
             </form>
           </CardContent>

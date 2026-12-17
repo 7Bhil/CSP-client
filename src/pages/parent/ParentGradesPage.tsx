@@ -5,7 +5,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, ChevronDown, FileText } from 'lucide-react';
 import { api } from '@/api/services';
 import { cn, formatDate, formatGrade, getAppreciation } from '@/lib/utils';
-import { Badge, Button, Select, StatusBadge } from '@/components/ui/primitives';
+import { buttonClasses } from '@/components/ui/buttonStyles';
+import { Badge, Select, StatusBadge } from '@/components/ui/primitives';
 import { FadeInUp } from '@/components/ui/motion';
 import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
@@ -117,11 +118,12 @@ export function ParentGradesPage() {
               </Select>
             ) : null}
 
-            <Link to={`/parent/bulletins?student=${activeChild.student.id}`}>
-              <Button variant="outline" size="sm">
-                <FileText className="h-4 w-4 text-accent" strokeWidth={1.75} />
-                Voir le bulletin A4
-              </Button>
+            <Link
+              to={`/parent/bulletins?student=${activeChild.student.id}`}
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
+            >
+              <FileText className="h-4 w-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
+              Voir le bulletin A4
             </Link>
           </div>
         </div>
@@ -135,6 +137,7 @@ export function ParentGradesPage() {
                 <button
                   key={c.student.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => {
                     setStudentId(c.student.id);
                     setSearchParams({ student: String(c.student.id) });
@@ -171,6 +174,7 @@ export function ParentGradesPage() {
                 <button
                   key={p.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setPeriodId(p.id)}
                   className={cn(
                     'relative rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm',
@@ -205,7 +209,7 @@ export function ParentGradesPage() {
           description="Les notes de ce trimestre apparaîtront dès leur validation par la direction."
         />
       ) : (
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${activeChild.student.id}-${gradesQuery.data.period.id}`}
             initial={{ opacity: 0, y: 10 }}
@@ -239,10 +243,10 @@ export function ParentGradesPage() {
                   </p>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
                     <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: overall !== null ? `${(overall / 20) * 100}%` : '0%' }}
-                      transition={{ duration: 0.55, ease: CSP_EASE }}
-                      className="h-full rounded-full bg-primary"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: overall !== null ? Math.min(1, Math.max(0, overall / 20)) : 0 }}
+                      transition={{ duration: 0.5, ease: CSP_EASE }}
+                      className="h-full w-full origin-left rounded-full bg-primary"
                     />
                   </div>
                 </div>
@@ -266,6 +270,8 @@ export function ParentGradesPage() {
                   >
                     <button
                       type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={`subject-panel-${sub.subject.id}`}
                       onClick={() =>
                         setCollapsedSubjects((prev) => ({
                           ...prev,
@@ -288,12 +294,12 @@ export function ParentGradesPage() {
                         <div className="flex items-center gap-3">
                           <div className="h-1.5 w-28 overflow-hidden rounded-full bg-secondary">
                             <motion.div
-                              initial={{ width: 0 }}
+                              initial={{ scaleX: 0 }}
                               animate={{
-                                width: sub.average !== null ? `${(sub.average / 20) * 100}%` : '0%',
+                                scaleX: sub.average !== null ? Math.min(1, Math.max(0, sub.average / 20)) : 0,
                               }}
-                              transition={{ duration: 0.5, ease: CSP_EASE }}
-                              className="h-full rounded-full bg-primary"
+                              transition={{ duration: 0.45, ease: CSP_EASE }}
+                              className="h-full w-full origin-left rounded-full bg-primary"
                             />
                           </div>
                           <span className="text-xs text-muted-foreground">
@@ -311,6 +317,7 @@ export function ParentGradesPage() {
                           animate={{ rotate: isOpen ? 180 : 0 }}
                           transition={{ duration: 0.2 }}
                           className="text-muted-foreground"
+                          aria-hidden="true"
                         >
                           <ChevronDown className="h-4 w-4" strokeWidth={1.75} />
                         </motion.span>
@@ -320,6 +327,7 @@ export function ParentGradesPage() {
                     <AnimatePresence initial={false}>
                       {isOpen ? (
                         <motion.div
+                          id={`subject-panel-${sub.subject.id}`}
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}

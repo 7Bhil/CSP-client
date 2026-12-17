@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Clock, Inbox, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { buttonClasses } from './buttonStyles';
 import { Button, Card, CardContent } from './primitives';
 
 export function Skeleton({ className }: { className?: string }) {
@@ -111,8 +112,10 @@ export function InlineAlert({
     info: 'border-accent/30 bg-accent-soft text-accent',
   }[variant];
 
+  const liveRole = variant === 'error' || variant === 'warning' ? 'alert' : 'status';
+
   return (
-    <div className={cn('rounded-lg border px-4 py-3 text-sm', styles)} role="alert">
+    <div className={cn('rounded-lg border px-4 py-3 text-sm', styles)} role={liveRole}>
       {title ? <p className="font-semibold">{title}</p> : null}
       <p className={title ? 'mt-0.5' : undefined}>{message}</p>
     </div>
@@ -137,10 +140,11 @@ export function ModuleUnavailableState({
           Ce module secondaire n’est pas encore activé sur l’API connectée. Il sera automatiquement
           disponible dès son déploiement côté serveur.
         </p>
-        <Link to="/bientot-disponible" className="mt-4">
-          <Button variant="outline" size="sm">
-            Voir la feuille de route
-          </Button>
+        <Link
+          to="/bientot-disponible"
+          className={buttonClasses({ variant: 'outline', size: 'sm', className: 'mt-4' })}
+        >
+          Voir la feuille de route
         </Link>
       </CardContent>
     </Card>

@@ -9,14 +9,30 @@ import {
   MessageSquare,
   QrCode,
   UserCog,
+  Wallet,
 } from 'lucide-react';
 import { CSP_DATA } from '@/data/cspData';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/primitives';
 
+const STORAGE_KEY = 'csp_upcoming_votes';
+
+function loadVotes(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
 const MODULE_ICONS: Record<string, typeof MessageSquare> = {
   messaging: MessageSquare,
+  'student-space': GraduationCap,
   badges: Award,
   'early-detection': AlertTriangle,
+  accounting: Wallet,
   'qr-bulletin': QrCode,
   'stats-dashboard': BarChart3,
   'secretariat-role': UserCog,
@@ -29,10 +45,18 @@ const UPCOMING_MODULES = CSP_DATA.upcomingModules.map((mod) => ({
 }));
 
 export function ComingSoonPage() {
-  const [interested, setInterested] = useState<Record<string, boolean>>({});
+  const [interested, setInterested] = useState<Record<string, boolean>>(loadVotes);
 
   const toggleInterest = (id: string) => {
-    setInterested((prev) => ({ ...prev, [id]: !prev[id] }));
+    setInterested((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Stockage local indisponible
+      }
+      return next;
+    });
   };
 
   return (
@@ -55,7 +79,7 @@ export function ComingSoonPage() {
             <Card key={mod.id} className="flex flex-col justify-between">
               <CardHeader>
                 <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary-soft text-primary">
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <CardTitle>{mod.title}</CardTitle>
                 <CardDescription>{mod.description}</CardDescription>
@@ -65,11 +89,12 @@ export function ComingSoonPage() {
                   variant={isVoted ? 'accent' : 'outline'}
                   size="sm"
                   className="w-full"
+                  aria-pressed={isVoted}
                   onClick={() => toggleInterest(mod.id)}
                 >
                   {isVoted ? (
                     <>
-                      <Check className="h-4 w-4" />
+                      <Check className="h-4 w-4" aria-hidden="true" />
                       Intérêt enregistré
                     </>
                   ) : (

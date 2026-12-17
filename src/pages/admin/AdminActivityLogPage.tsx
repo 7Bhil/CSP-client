@@ -13,10 +13,16 @@ import {
 
 export function AdminActivityLogPage() {
   const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
   const query = useQuery({
     queryKey: ['activity-logs', search],
     queryFn: () => api.getActivityLogs(search.trim() || undefined),
   });
+
+  const moduleUnavailable = query.isError && isEndpointUnavailableError(query.error);
+  const filteredEntries = (query.data ?? []).filter((entry) =>
+    dateFilter ? entry.created_at.slice(0, 10) === dateFilter : true,
+  );
 
   return (
     <div className="space-y-6">
@@ -27,23 +33,36 @@ export function AdminActivityLogPage() {
             Traçabilité des actions sensibles : notes, confirmations, réouvertures, comptes et inscriptions.
           </p>
         </div>
-        <Input
-          placeholder="Filtrer par utilisateur ou action..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-xs"
-        />
+        {!moduleUnavailable ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              type="search"
+              aria-label="Filtrer le journal par utilisateur ou action"
+              placeholder="Filtrer par utilisateur ou action…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-64"
+            />
+            <Input
+              type="date"
+              aria-label="Filtrer le journal par date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="w-44"
+            />
+          </div>
+        ) : null}
       </div>
 
       {query.isLoading ? (
         <LoadingList rows={5} />
       ) : query.isError ? (
-        isEndpointUnavailableError(query.error) ? (
+        moduleUnavailable ? (
           <ModuleUnavailableState moduleName="Journal d’activité" />
         ) : (
           <ErrorState onRetry={() => void query.refetch()} />
         )
-      ) : !query.data || query.data.length === 0 ? (
+      ) : filteredEntries.length === 0 ? (
         <EmptyState
           title="Aucune entrée trouvée"
           description="Aucun événement ne correspond à votre recherche."
@@ -51,7 +70,7 @@ export function AdminActivityLogPage() {
       ) : (
         <Card>
           <CardContent className="divide-y divide-border p-0">
-            {query.data.map((entry) => (
+            {filteredEntries.map((entry) => (
               <div key={entry.id} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -61,7 +80,7 @@ export function AdminActivityLogPage() {
                   <p className="text-sm text-foreground">{entry.target}</p>
                   <p className="text-xs text-muted-foreground">{entry.details}</p>
                 </div>
-                <span className="font-mono text-xs text-muted-foreground shrink-0">
+                <span className="font-mono text-xs tabular-nums text-muted-foreground shrink-0">
                   {formatDateTime(entry.created_at)}
                 </span>
               </div>

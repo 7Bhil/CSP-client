@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, ClipboardList, Users } from 'lucide-react';
 import { api } from '@/api/services';
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@/components/ui/primitives';
+import { buttonClasses } from '@/components/ui/buttonStyles';
+import { Badge, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, LoadingCards } from '@/components/ui/states';
 
 export function TeacherDashboardPage() {
@@ -26,11 +27,9 @@ export function TeacherDashboardPage() {
             {data.current_period ? ` · ${data.current_period.name}` : ''}
           </p>
         </div>
-        <Link to="/enseignant/saisie">
-          <Button variant="primary">
-            <ClipboardList className="h-4 w-4" />
-            Saisir des notes
-          </Button>
+        <Link to="/enseignant/saisie" className={buttonClasses({ variant: 'primary' })}>
+          <ClipboardList className="h-4 w-4" aria-hidden="true" />
+          Saisir des notes
         </Link>
       </div>
 
@@ -75,27 +74,25 @@ export function TeacherDashboardPage() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-3 gap-2 rounded-lg bg-background p-3 text-center text-xs">
                   <div>
-                    <p className="text-base font-bold text-foreground">{item.assessments.draft}</p>
+                    <p className="text-base font-bold tabular-nums text-foreground">{item.assessments.draft}</p>
                     <p className="text-muted-foreground">Brouillons</p>
                   </div>
                   <div>
-                    <p className="text-base font-bold text-warning">{item.assessments.submitted}</p>
+                    <p className="text-base font-bold tabular-nums text-warning">{item.assessments.submitted}</p>
                     <p className="text-muted-foreground">Soumis</p>
                   </div>
                   <div>
-                    <p className="text-base font-bold text-success">{item.assessments.confirmed}</p>
+                    <p className="text-base font-bold tabular-nums text-success">{item.assessments.confirmed}</p>
                     <p className="text-muted-foreground">Confirmés</p>
                   </div>
                 </div>
 
                 <Link
                   to={`/enseignant/saisie?classroom=${item.classroom.id}&subject=${item.subject.id}`}
-                  className="block"
+                  className={buttonClasses({ variant: 'outline', size: 'sm', className: 'w-full' })}
                 >
-                  <Button variant="outline" size="sm" className="w-full">
-                    Gérer les évaluations
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
+                  Gérer les évaluations
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </CardContent>
             </Card>

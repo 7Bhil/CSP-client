@@ -26,23 +26,29 @@
     --muted: 40 14% 93%;
     --muted-foreground: 215 16% 42%;
     --border: 215 16% 87%;
-    --input: 215 16% 83%;
+    --input: 215 16% 54%;
     --ring: 145 74% 26%;
 
-    /* Statuts métier */
-    --destructive: 0 74% 48%;
+    /* Statuts métier (contrastes WCAG 2.2 AA mesurés >= 4.5:1) */
+    --destructive: 0 74% 44%;
     --destructive-foreground: 0 0% 100%;
-    --destructive-soft: 0 80% 95%;
-    --success: 145 72% 30%;
+    --destructive-soft: 0 80% 96%;
+    --success: 145 72% 27%;
     --success-foreground: 0 0% 100%;
-    --success-soft: 145 55% 93%;
-    --warning: 36 88% 42%;
+    --success-soft: 145 55% 94%;
+    --warning: 34 88% 30%;
     --warning-foreground: 0 0% 100%;
-    --warning-soft: 42 92% 92%;
+    --warning-soft: 42 92% 95%;
   }
 
   html {
-    scroll-behavior: smooth;
+    scroll-padding-top: 4.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 
   * {
@@ -52,6 +58,11 @@
   body {
     @apply bg-background text-foreground font-sans;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
   }
 
   button:focus-visible,

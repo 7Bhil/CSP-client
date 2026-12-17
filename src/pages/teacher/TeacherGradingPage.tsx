@@ -6,6 +6,7 @@ import { ApiClientError } from '@/api/client';
 import { api } from '@/api/services';
 import type { AssessmentType } from '@/api/types';
 import { formatDate, formatGrade, parseGradeInput } from '@/lib/utils';
+import { buttonClasses } from '@/components/ui/buttonStyles';
 import {
   Badge,
   Button,
@@ -47,7 +48,7 @@ function TeacherAssessmentList() {
   const [subjectId, setSubjectId] = useState(searchParams.get('subject') ?? '');
   const [type, setType] = useState<AssessmentType>('devoir');
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState('2026-12-10');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [formError, setFormError] = useState<string | null>(null);
 
   const teachingQuery = useQuery({ queryKey: ['my-teaching'], queryFn: api.getMyTeaching });
@@ -151,10 +152,14 @@ function TeacherAssessmentList() {
                     élèves
                   </p>
                 </div>
-                <Link to={`/enseignant/saisie/${item.id}`}>
-                  <Button variant={item.status === 'draft' ? 'primary' : 'outline'} size="sm">
-                    {item.status === 'draft' ? 'Ouvrir la grille' : 'Consulter'}
-                  </Button>
+                <Link
+                  to={`/enseignant/saisie/${item.id}`}
+                  className={buttonClasses({
+                    variant: item.status === 'draft' ? 'primary' : 'outline',
+                    size: 'sm',
+                  })}
+                >
+                  {item.status === 'draft' ? 'Ouvrir la grille' : 'Consulter'}
                 </Link>
               </CardContent>
             </Card>
@@ -243,7 +248,7 @@ function TeacherAssessmentList() {
               Annuler
             </Button>
             <Button type="submit" variant="primary" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Création...' : 'Créer et saisir les notes'}
+              {createMutation.isPending ? 'Création…' : 'Créer et saisir les notes'}
             </Button>
           </div>
         </form>
@@ -481,8 +486,8 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
             </div>
             <div className="h-2 w-full sm:w-56 overflow-hidden rounded-full bg-secondary">
               <div
-                className="h-full rounded-full bg-primary transition-[width] duration-300"
-                style={{ width: `${pct}%` }}
+                className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-300 ease-out"
+                style={{ transform: `scaleX(${pct / 100})` }}
               />
             </div>
           </div>
@@ -528,17 +533,25 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
                     type="text"
                     inputMode="decimal"
                     placeholder="Note /20 (ex. 14,5)"
+                    aria-label={`Note (mobile) de ${row.student.first_name} ${row.student.last_name}`}
+                    aria-invalid={Boolean(d.error) || undefined}
+                    aria-describedby={d.error ? `mobile-grade-err-${row.enrollment_id}` : undefined}
                     value={d.rawValue}
                     disabled={rowDisabled || d.isAbsent}
                     onChange={(e) => updateRow(row, { rawValue: e.target.value })}
                     className={d.error ? 'border-destructive' : undefined}
                   />
-                  {d.error ? <p className="mt-1 text-xs text-destructive">{d.error}</p> : null}
+                  {d.error ? (
+                    <p id={`mobile-grade-err-${row.enrollment_id}`} className="mt-1 text-xs text-destructive">
+                      {d.error}
+                    </p>
+                  ) : null}
                 </div>
 
                 <Input
                   type="text"
                   placeholder="Appréciation facultative"
+                  aria-label={`Appréciation pour ${row.student.first_name} ${row.student.last_name}`}
                   maxLength={200}
                   value={d.comment}
                   disabled={rowDisabled}
@@ -608,25 +621,32 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
                           }}
                           className={d.error ? 'border-destructive' : undefined}
                           aria-label={`Note de ${row.student.first_name} ${row.student.last_name}`}
+                          aria-invalid={Boolean(d.error) || undefined}
+                          aria-describedby={d.error ? `desktop-grade-err-${row.enrollment_id}` : undefined}
                         />
                         {d.error ? (
-                          <p className="mt-1 text-xs text-destructive">{d.error}</p>
+                          <p id={`desktop-grade-err-${row.enrollment_id}`} className="mt-1 text-xs text-destructive">
+                            {d.error}
+                          </p>
                         ) : null}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <input
-                          type="checkbox"
-                          checked={d.isAbsent}
-                          disabled={rowDisabled}
-                          onChange={(e) => updateRow(row, { isAbsent: e.target.checked })}
-                          className="h-4 w-4 rounded border-input text-primary accent-primary"
-                          aria-label={`Absent pour ${row.student.first_name}`}
-                        />
+                        <label className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md">
+                          <input
+                            type="checkbox"
+                            checked={d.isAbsent}
+                            disabled={rowDisabled}
+                            onChange={(e) => updateRow(row, { isAbsent: e.target.checked })}
+                            className="h-4 w-4 rounded border-input text-primary accent-primary"
+                            aria-label={`Absent pour ${row.student.first_name} ${row.student.last_name}`}
+                          />
+                        </label>
                       </td>
                       <td className="py-3 px-4">
                         <Input
                           type="text"
                           placeholder="Appréciation facultative"
+                          aria-label={`Appréciation pour ${row.student.first_name} ${row.student.last_name}`}
                           maxLength={200}
                           value={d.comment}
                           disabled={rowDisabled}
@@ -657,7 +677,7 @@ function TeacherAssessmentEditor({ assessmentId }: { assessmentId: number }) {
             disabled={deleteMutation.isPending}
             onClick={() => deleteMutation.mutate()}
           >
-            {deleteMutation.isPending ? 'Suppression...' : 'Confirmer la suppression'}
+            {deleteMutation.isPending ? 'Suppression…' : 'Confirmer la suppression'}
           </Button>
         </div>
       </Modal>

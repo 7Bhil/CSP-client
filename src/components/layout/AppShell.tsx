@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -77,6 +77,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileDrawerRef = useRef<HTMLDivElement | null>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const { data: unread } = useQuery({
     queryKey: ['notifications-unread'],
@@ -84,6 +86,27 @@ export function AppShell({ children }: { children: ReactNode }) {
     enabled: Boolean(user && !user.must_change_password),
     refetchInterval: 30000,
   });
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const triggerEl = mobileTriggerRef.current;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    mobileDrawerRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+      triggerEl?.focus();
+    };
+  }, [mobileMenuOpen]);
 
   if (!user) return <>{children}</>;
 
@@ -94,11 +117,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   const userInitials = `${user.first_name[0] ?? ''}${user.last_name[0] ?? ''}`;
+  const unreadLabel =
+    unread && unread.count > 0
+      ? `Notifications (${unread.count} non lue${unread.count > 1 ? 's' : ''})`
+      : 'Notifications';
 
   return (
-    <div className="min-h-screen w-full flex bg-background">
+    <div className="min-h-dvh w-full flex bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
+      >
+        Aller au contenu principal
+      </a>
+
       {/* Sidebar Desktop collée au bord gauche, pleine hauteur */}
-      <aside className="no-print hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col sticky top-0 h-screen border-r border-border bg-card">
+      <aside className="no-print hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col sticky top-0 h-dvh border-r border-border bg-card">
         {/* Identité établissement en haut de sidebar */}
         <div className="flex h-16 items-center gap-3 border-b border-border px-4">
           <Link to={navItems[0]?.to ?? '/'} className="flex items-center gap-2.5 min-w-0">
@@ -117,7 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         {/* Liens de navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Navigation principale">
+        <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-1" aria-label="Navigation principale">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.end
@@ -183,12 +217,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2.5 min-w-0">
             {!isParent ? (
               <button
+                ref={mobileTriggerRef}
                 type="button"
-                className="lg:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-foreground hover:bg-secondary"
+                className="lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-foreground hover:bg-secondary"
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                aria-label="Ouvrir le menu"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-nav-drawer"
+                aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
               >
-                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
               </button>
             ) : null}
 
@@ -222,25 +259,25 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               to="/notifications"
-              className="relative inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-secondary transition-colors"
-              aria-label="Notifications"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-secondary transition-colors"
+              aria-label={unreadLabel}
             >
-              <Bell className="h-4 w-4" strokeWidth={1.75} />
+              <Bell className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               {unread && unread.count > 0 ? (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 font-mono text-[11px] font-bold text-accent-foreground">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 font-mono text-[11px] font-bold tabular-nums text-accent-foreground">
                   {unread.count > 9 ? '9+' : unread.count}
                 </span>
               ) : null}
             </Link>
             <Link
               to="/profil"
-              className="inline-flex h-9 sm:h-10 items-center gap-2 rounded-lg border border-border bg-card px-2.5 sm:px-3 text-sm font-medium text-foreground hover:bg-secondary transition-colors"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-2.5 sm:px-3 text-sm font-medium text-foreground hover:bg-secondary transition-colors"
               aria-label="Mon profil"
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-soft font-mono text-[11px] font-semibold text-primary sm:hidden">
                 {userInitials}
               </span>
-              <UserIcon className="hidden sm:block h-4 w-4 text-primary" strokeWidth={1.75} />
+              <UserIcon className="hidden sm:block h-4 w-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden sm:inline max-w-[140px] truncate">{user.first_name}</span>
             </Link>
           </div>
@@ -248,20 +285,35 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Tiroir mobile pour Admin & Enseignant */}
         {!isParent && mobileMenuOpen ? (
-          <div className="no-print fixed inset-0 z-40 lg:hidden flex">
+          <div
+            id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu de navigation"
+            className="no-print fixed inset-0 z-40 lg:hidden flex"
+          >
             <div
               className="fixed inset-0 bg-foreground/40"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
-            <div className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-card p-4 shadow-xl">
+            <div
+              ref={mobileDrawerRef}
+              tabIndex={-1}
+              className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-card p-4 shadow-xl focus:outline-none"
+            >
               <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
                 <Badge variant="accent">{roleLabels[user.role]}</Badge>
-                <Button variant="ghost" size="sm" onClick={() => setMobileMenuOpen(false)}>
-                  <X className="h-4 w-4" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Fermer le menu"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
-              <nav className="space-y-1 overflow-y-auto">
+              <nav className="space-y-1 overflow-y-auto overscroll-contain" aria-label="Navigation mobile">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -279,7 +331,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         )
                       }
                     >
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                       <span>{item.label}</span>
                     </NavLink>
                   );
@@ -290,7 +342,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {/* Contenu principal */}
-        <main className={cn('flex-1 w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8', isParent && 'pb-24 lg:pb-10')}>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={cn(
+            'flex-1 w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8 focus:outline-none',
+            isParent && 'pb-24 lg:pb-10',
+          )}
+        >
           {children}
         </main>
       </div>

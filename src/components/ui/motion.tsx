@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { animate, motion, useInView, useScroll, useSpring } from 'framer-motion';
+import { animate, motion, useInView, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { CSP_EASE } from './motionConstants';
 
 export function ScrollProgressBar() {
+  const prefersReducedMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
+  const smoothScaleX = useSpring(scrollYProgress, {
     stiffness: 180,
     damping: 28,
     restDelta: 0.001,
   });
 
+  if (prefersReducedMotion) return null;
+
   return (
     <motion.div
-      style={{ scaleX }}
+      style={{ scaleX: smoothScaleX }}
       className="fixed left-0 right-0 top-0 z-50 h-1 origin-left bg-primary"
       aria-hidden="true"
     />
@@ -150,15 +153,18 @@ export function MaskReveal({
  * Si la valeur ne commence pas par un nombre (ex. "6ème – Tle"), elle s'affiche directement.
  */
 export function CountUpValue({ value, className }: { value: string; className?: string }) {
+  const prefersReducedMotion = useReducedMotion();
   const ref = useRef<HTMLSpanElement | null>(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
   const match = value.match(/^(\d+)(.*)$/);
   const target = match ? Number(match[1]) : null;
   const suffix = match ? match[2] : '';
-  const [display, setDisplay] = useState<string>(target !== null ? `0${suffix}` : value);
+  const [display, setDisplay] = useState<string>(
+    target !== null && !prefersReducedMotion ? `0${suffix}` : value,
+  );
 
   useEffect(() => {
-    if (!inView || target === null) return;
+    if (!inView || target === null || prefersReducedMotion) return;
     const controls = animate(0, target, {
       duration: 1.1,
       ease: CSP_EASE,
@@ -167,11 +173,11 @@ export function CountUpValue({ value, className }: { value: string; className?: 
       },
     });
     return () => controls.stop();
-  }, [inView, target, suffix]);
+  }, [inView, target, suffix, prefersReducedMotion]);
 
   return (
     <span ref={ref} className={className}>
-      {target !== null ? display : value}
+      {target !== null && !prefersReducedMotion ? display : value}
     </span>
   );
 }

@@ -64,8 +64,13 @@ export function ParentBulletinsPage() {
               Bulletins scolaires A4
             </h1>
           </div>
-          <Button variant="primary" size="md" onClick={() => window.print()}>
-            <Printer className="h-4 w-4" strokeWidth={1.75} />
+          <Button
+            variant="primary"
+            size="md"
+            disabled={!activeChild || gradesQuery.isLoading || gradesQuery.isError || !gradesQuery.data}
+            onClick={() => window.print()}
+          >
+            <Printer className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Télécharger / Imprimer en PDF
           </Button>
         </div>
@@ -79,7 +84,7 @@ export function ParentBulletinsPage() {
           <Input
             type="search"
             aria-label="Rechercher un bulletin par nom de famille"
-            placeholder="Entrer le nom de famille..."
+            placeholder="Entrer le nom de famille…"
             value={familyName}
             onChange={(e) => setFamilyName(e.target.value)}
             className="pl-9"
@@ -95,6 +100,7 @@ export function ParentBulletinsPage() {
                 <button
                   key={c.student.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => {
                     setStudentId(c.student.id);
                     setSearchParams({ student: String(c.student.id) });
@@ -131,6 +137,7 @@ export function ParentBulletinsPage() {
                 <button
                   key={p.id}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => setPeriodId(p.id)}
                   className={cn(
                     'relative rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
@@ -166,7 +173,7 @@ export function ParentBulletinsPage() {
       ) : gradesQuery.isError || !gradesQuery.data ? (
         <ErrorState onRetry={() => void gradesQuery.refetch()} />
       ) : (
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${activeChild.student.id}-${gradesQuery.data.period.id}`}
             initial={{ opacity: 0, y: 12 }}

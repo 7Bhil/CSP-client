@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Plus } from 'lucide-react';
-import { isEndpointUnavailableError } from '@/api/errorMessages';
+import { formatApiError, isEndpointUnavailableError } from '@/api/errorMessages';
 import { api } from '@/api/services';
 import { useAuth } from '@/contexts/useAuth';
 import { formatDate } from '@/lib/utils';
@@ -28,12 +28,15 @@ export function AttendancePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
-  const [studentId, setStudentId] = useState('101');
-  const [classroomId, setClassroomId] = useState('13');
-  const [date, setDate] = useState('2026-12-11');
+  const [selectedClassroomId, setSelectedClassroomId] = useState('');
+  const [selectedStudentId, setSelectedStudentId] = useState('');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [type, setType] = useState<'absence' | 'retard'>('absence');
   const [reason, setReason] = useState('');
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
+    null,
+  );
+  const [formError, setFormError] = useState<string | null>(null);
 
   const isAdmin = user?.role === 'admin';
   const isTeacher = user?.role === 'teacher';
@@ -43,11 +46,34 @@ export function AttendancePage() {
     queryFn: () => api.getAttendance(),
   });
 
+  const moduleUnavailable = query.isError && isEndpointUnavailableError(query.error);
+
   const classroomsQuery = useQuery({
     queryKey: ['classrooms-attendance'],
     queryFn: () => api.getClassrooms({ per_page: 50 }),
-    enabled: isAdmin || isTeacher,
+    enabled: (isAdmin || isTeacher) && !moduleUnavailable,
   });
+
+  const classrooms = classroomsQuery.data?.data ?? [];
+  const effectiveClassroomId =
+    selectedClassroomId || (classrooms[0] ? String(classrooms[0].id) : '');
+
+  const studentsQuery = useQuery({
+    queryKey: ['attendance-students', effectiveClassroomId],
+    queryFn: () =>
+      api.getStudents({
+        classroom_id: effectiveClassroomId ? Number(effectiveClassroomId) : undefined,
+      }),
+    enabled: (isAdmin || isTeacher) && createOpen && Boolean(effectiveClassroomId),
+  });
+
+  const students = studentsQuery.data?.data ?? [];
+  const effectiveStudentId =
+    students.some((s) => String(s.id) === selectedStudentId)
+      ? selectedStudentId
+      : students[0]
+        ? String(students[0].id)
+        : '';
 
   const createMutation = useMutation({
     mutationFn: api.createAttendance,
@@ -55,11 +81,16 @@ export function AttendancePage() {
       void queryClient.invalidateQueries({ queryKey: ['attendance'] });
       setCreateOpen(false);
       setReason('');
-      setFeedback(
-        isTeacher
+      setFormError(null);
+      setFeedback({
+        type: 'success',
+        message: isTeacher
           ? 'Absence enregistrée. Elle sera visible par les parents après validation de l’administration.'
           : 'Absence enregistrée et validée.',
-      );
+      });
+    },
+    onError: (err) => {
+      setFormError(formatApiError(err, 'Impossible d’enregistrer le signalement.'));
     },
   });
 
@@ -68,15 +99,29 @@ export function AttendancePage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['attendance'] });
       void queryClient.invalidateQueries({ queryKey: ['attendance-pending'] });
-      setFeedback('Enregistrement validé et désormais visible côté parents.');
+      setFeedback({
+        type: 'success',
+        message: 'Enregistrement validé et désormais visible côté parents.',
+      });
+    },
+    onError: (err) => {
+      setFeedback({
+        type: 'error',
+        message: formatApiError(err, 'Impossible de valider cet enregistrement.'),
+      });
     },
   });
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    if (!effectiveClassroomId || !effectiveStudentId) {
+      setFormError('Veuillez sélectionner une classe et un élève.');
+      return;
+    }
     createMutation.mutate({
-      student_id: Number(studentId),
-      classroom_id: Number(classroomId),
+      student_id: Number(effectiveStudentId),
+      classroom_id: Number(effectiveClassroomId),
       date,
       type,
       reason: reason.trim() || null,
@@ -98,20 +143,26 @@ export function AttendancePage() {
                 : 'Historique validé par l’administration.'}
           </p>
         </div>
-        {isTeacher || isAdmin ? (
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
+        {(isTeacher || isAdmin) && !moduleUnavailable ? (
+          <Button
+            variant="primary"
+            onClick={() => {
+              setFormError(null);
+              setCreateOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Signaler une absence / un retard
           </Button>
         ) : null}
       </div>
 
-      {feedback ? <InlineAlert variant="success" message={feedback} /> : null}
+      {feedback ? <InlineAlert variant={feedback.type} message={feedback.message} /> : null}
 
       {query.isLoading ? (
         <LoadingList rows={4} />
       ) : query.isError ? (
-        isEndpointUnavailableError(query.error) ? (
+        moduleUnavailable ? (
           <ModuleUnavailableState moduleName="Suivi des absences et retards" />
         ) : (
           <ErrorState onRetry={() => void query.refetch()} />
@@ -142,9 +193,10 @@ export function AttendancePage() {
                   <Button
                     variant="primary"
                     size="sm"
+                    disabled={validateMutation.isPending}
                     onClick={() => validateMutation.mutate(rec.id)}
                   >
-                    <Check className="h-4 w-4" />
+                    <Check className="h-4 w-4" aria-hidden="true" />
                     Valider
                   </Button>
                 ) : null}
@@ -156,6 +208,7 @@ export function AttendancePage() {
 
       <Modal open={createOpen} title="Signaler une absence ou un retard" onClose={() => setCreateOpen(false)}>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {formError ? <InlineAlert variant="error" message={formError} /> : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <FieldLabel htmlFor="att-class" required>
@@ -163,10 +216,13 @@ export function AttendancePage() {
               </FieldLabel>
               <Select
                 id="att-class"
-                value={classroomId}
-                onChange={(e) => setClassroomId(e.target.value)}
+                value={effectiveClassroomId}
+                onChange={(e) => {
+                  setSelectedClassroomId(e.target.value);
+                  setSelectedStudentId('');
+                }}
               >
-                {(classroomsQuery.data?.data ?? []).map((c) => (
+                {classrooms.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>
@@ -175,18 +231,25 @@ export function AttendancePage() {
             </div>
             <div>
               <FieldLabel htmlFor="att-student" required>
-                Élève (ID)
+                Élève
               </FieldLabel>
               <Select
                 id="att-student"
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
+                value={effectiveStudentId}
+                onChange={(e) => setSelectedStudentId(e.target.value)}
+                disabled={studentsQuery.isLoading || students.length === 0}
               >
-                <option value="101">Aïcha SOSSOU</option>
-                <option value="102">Kévin SOSSOU</option>
-                <option value="103">Nadège AGBO</option>
-                <option value="104">Jules GBAGUIDI</option>
-                <option value="105">Prisca ZINSOU</option>
+                {students.length === 0 ? (
+                  <option value="">
+                    {studentsQuery.isLoading ? 'Chargement…' : 'Aucun élève dans cette classe'}
+                  </option>
+                ) : (
+                  students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.last_name} {s.first_name}
+                    </option>
+                  ))
+                )}
               </Select>
             </div>
           </div>
@@ -230,8 +293,8 @@ export function AttendancePage() {
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               Annuler
             </Button>
-            <Button type="submit" variant="primary">
-              Enregistrer
+            <Button type="submit" variant="primary" disabled={createMutation.isPending}>
+              {createMutation.isPending ? 'Enregistrement…' : 'Enregistrer'}
             </Button>
           </div>
         </form>

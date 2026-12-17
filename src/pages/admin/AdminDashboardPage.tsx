@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, CheckSquare, Clock, GraduationCap, Users } from 'lucide-react';
+import { isEndpointUnavailableError } from '@/api/errorMessages';
 import { api } from '@/api/services';
-import { Button, Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@/components/ui/primitives';
+import { buttonClasses } from '@/components/ui/buttonStyles';
+import { Card, CardContent, CardHeader, CardTitle, StatusBadge } from '@/components/ui/primitives';
 import { ErrorState, LoadingCards } from '@/components/ui/states';
 
 export function AdminDashboardPage() {
@@ -18,6 +20,8 @@ export function AdminDashboardPage() {
   }
 
   const d = dashQuery.data;
+  const attendanceUnavailable =
+    pendingAttendanceQuery.isError && isEndpointUnavailableError(pendingAttendanceQuery.error);
   const pendingAbsences = pendingAttendanceQuery.data?.length ?? 0;
 
   return (
@@ -46,7 +50,7 @@ export function AdminDashboardPage() {
               <span className="text-xs font-semibold uppercase">Notes à confirmer</span>
               <CheckSquare className="h-5 w-5" />
             </div>
-            <p className="text-3xl font-bold text-foreground">{d.assessments_to_confirm}</p>
+            <p className="text-3xl font-bold tabular-nums text-foreground">{d.assessments_to_confirm}</p>
             <Link
               to="/admin/controle-notes"
               className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -62,13 +66,19 @@ export function AdminDashboardPage() {
               <span className="text-xs font-semibold uppercase">Absences à valider</span>
               <Clock className="h-5 w-5" />
             </div>
-            <p className="text-3xl font-bold text-foreground">{pendingAbsences}</p>
-            <Link
-              to="/admin/absences"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-            >
-              Vérifier <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <p className="text-3xl font-bold tabular-nums text-foreground">
+              {attendanceUnavailable ? '—' : pendingAbsences}
+            </p>
+            {attendanceUnavailable ? (
+              <p className="text-xs text-muted-foreground">Bientôt disponible sur ce serveur</p>
+            ) : (
+              <Link
+                to="/admin/absences"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+              >
+                Vérifier <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </CardContent>
         </Card>
 
@@ -78,7 +88,7 @@ export function AdminDashboardPage() {
               <span className="text-xs font-semibold uppercase">Élèves actifs</span>
               <GraduationCap className="h-5 w-5" />
             </div>
-            <p className="text-3xl font-bold text-foreground">{d.students_active}</p>
+            <p className="text-3xl font-bold tabular-nums text-foreground">{d.students_active}</p>
             <p className="text-xs text-muted-foreground">
               + {d.students_inactive} inactif(s) sur l’année
             </p>
@@ -91,7 +101,7 @@ export function AdminDashboardPage() {
               <span className="text-xs font-semibold uppercase">Classes ouvertes</span>
               <BookOpen className="h-5 w-5" />
             </div>
-            <p className="text-3xl font-bold text-foreground">{d.classrooms}</p>
+            <p className="text-3xl font-bold tabular-nums text-foreground">{d.classrooms}</p>
             <Link
               to="/admin/classes"
               className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -107,23 +117,17 @@ export function AdminDashboardPage() {
           <CardTitle>Actions rapides</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
-          <Link to="/admin/controle-notes">
-            <Button variant="primary">
-              <CheckSquare className="h-4 w-4" />
-              Contrôler les notes soumises
-            </Button>
+          <Link to="/admin/controle-notes" className={buttonClasses({ variant: 'primary' })}>
+            <CheckSquare className="h-4 w-4" aria-hidden="true" />
+            Contrôler les notes soumises
           </Link>
-          <Link to="/admin/eleves">
-            <Button variant="accent">
-              <GraduationCap className="h-4 w-4" />
-              Inscrire ou importer des élèves
-            </Button>
+          <Link to="/admin/eleves" className={buttonClasses({ variant: 'accent' })}>
+            <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            Inscrire ou importer des élèves
           </Link>
-          <Link to="/admin/utilisateurs">
-            <Button variant="outline">
-              <Users className="h-4 w-4" />
-              Créer un compte enseignant / parent
-            </Button>
+          <Link to="/admin/utilisateurs" className={buttonClasses({ variant: 'outline' })}>
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Créer un compte enseignant / parent
           </Link>
         </CardContent>
       </Card>

@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { api } from '@/api/services';
 import { cn, formatDate, formatDateTime } from '@/lib/utils';
-import { Badge, Button, Card, CardContent, StatusBadge } from '@/components/ui/primitives';
+import { buttonClasses } from '@/components/ui/buttonStyles';
+import { Badge, Card, CardContent, StatusBadge } from '@/components/ui/primitives';
 import { CSP_EASE } from '@/components/ui/motionConstants';
 import { EmptyState, ErrorState, LoadingList } from '@/components/ui/states';
 
@@ -43,6 +44,7 @@ export function TeacherTrackingPage() {
               <button
                 key={tab.id || 'all'}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setStatusFilter(tab.id)}
                 className={cn(
                   'relative rounded-lg px-2 py-2 text-xs font-semibold transition-colors',
@@ -91,10 +93,14 @@ export function TeacherTrackingPage() {
                     {a.confirmed_at ? ` · Confirmé le ${formatDateTime(a.confirmed_at)}` : ''}
                   </p>
                 </div>
-                <Link to={`/enseignant/saisie/${a.id}`}>
-                  <Button variant={a.status === 'draft' ? 'primary' : 'outline'} size="sm">
-                    {a.status === 'draft' ? 'Reprendre la saisie' : 'Voir le détail'}
-                  </Button>
+                <Link
+                  to={`/enseignant/saisie/${a.id}`}
+                  className={buttonClasses({
+                    variant: a.status === 'draft' ? 'primary' : 'outline',
+                    size: 'sm',
+                  })}
+                >
+                  {a.status === 'draft' ? 'Reprendre la saisie' : 'Voir le détail'}
                 </Link>
               </CardContent>
             </Card>
